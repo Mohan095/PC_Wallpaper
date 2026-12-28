@@ -13,6 +13,7 @@
         bgMode: "pulse",       // "dark" | "bright" | "pulse"
         brightness: 100,       // 50..180 %
         glow: 110,             // 0..200 %
+        fog: 85,               // 0..150 % volumetric background fog
         accentColor: "#18F28C",
         devName: "developer_mohan",
         typingSpeed: 6,        // 1..10
@@ -40,6 +41,10 @@
     const kanaLeftEl = document.getElementById("kana-left");
     const kanaRightEl = document.getElementById("kana-right");
     const barcodeBarsEl = document.getElementById("barcode-bars");
+    const fogBackCanvas = document.getElementById("fog-back-canvas");
+    const fogBackCtx = fogBackCanvas ? fogBackCanvas.getContext("2d") : null;
+    const fogFrontCanvas = document.getElementById("fog-front-canvas");
+    const fogFrontCtx = fogFrontCanvas ? fogFrontCanvas.getContext("2d") : null;
     const fxCanvas = document.getElementById("fx-canvas");
     const ctx = fxCanvas.getContext("2d");
 
@@ -200,9 +205,71 @@
         renderTypedCode(0, false);
     }
 
-    // ── Particles & Ambient Embers Canvas ──────────────────────────────
+    // ── Particles, Volumetric Background Fog & Ambient Embers ──────────
     let W = 1280, H = 720, dpr = 1;
     const particles = [];
+
+    // Procedural wispy cloud sprites (generated once, tinted dynamically)
+    let fogTintKey = "";
+    let fogSpriteAccent = null;
+    let fogSpriteNeutral = null;
+
+    function makeCloudSprite(r, g, b, seed) {
+        const S = 256;
+        const c = document.createElement("canvas");
+        c.width = S;
+        c.height = S;
+        const g2 = c.getContext("2d");
+        let s = seed >>> 0;
+        const rnd = () => {
+            s = (s * 1664525 + 1013904223) >>> 0;
+            return s / 4294967296;
+        };
+        for (let i = 0; i < 16; i++) {
+            const ang = rnd() * Math.PI * 2;
+            const dist = rnd() * S * 0.22;
+            const cx = S * 0.5 + Math.cos(ang) * dist;
+            const cy = S * 0.5 + Math.sin(ang) * dist * 0.72;
+            const rad = S * (0.20 + rnd() * 0.24);
+            const a = 0.08 + rnd() * 0.10;
+            const gr = g2.createRadialGradient(cx, cy, 0, cx, cy, rad);
+            gr.addColorStop(0, `rgba(${r},${g},${b},${a.toFixed(3)})`);
+            gr.addColorStop(0.5, `rgba(${r},${g},${b},${(a * 0.42).toFixed(3)})`);
+            gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+            g2.fillStyle = gr;
+            g2.beginPath();
+            g2.arc(cx, cy, rad, 0, Math.PI * 2);
+            g2.fill();
+        }
+        return c;
+    }
+
+    function ensureFogSprites(ar, ag, ab, isBright) {
+        const key = `${ar},${ag},${ab},${isBright ? 1 : 0}`;
+        if (key === fogTintKey && fogSpriteAccent) return;
+        fogTintKey = key;
+        const mixR = isBright ? Math.round(ar * 0.35 + 235 * 0.65) : Math.round(ar * 0.55 + 150 * 0.45);
+        const mixG = isBright ? Math.round(ag * 0.35 + 245 * 0.65) : Math.round(ag * 0.60 + 185 * 0.40);
+        const mixB = isBright ? Math.round(ab * 0.35 + 242 * 0.65) : Math.round(ab * 0.55 + 178 * 0.45);
+        fogSpriteAccent = makeCloudSprite(mixR, mixG, mixB, 1337);
+        fogSpriteNeutral = makeCloudSprite(isBright ? 245 : 175, isBright ? 252 : 210, isBright ? 250 : 204, 7331);
+    }
+
+    const fogClouds = [];
+    for (let i = 0; i < 18; i++) {
+        const front = i >= 12; // 12 deep studio wall/horizon clouds + 6 low ground-mist wisps
+        fogClouds.push({
+            front,
+            u: (i / (front ? 6 : 12)) + Math.random() * 0.14,
+            yNorm: front ? (0.64 + Math.random() * 0.28) : (0.28 + Math.random() * 0.48),
+            scaleX: front ? (0.42 + Math.random() * 0.36) : (0.55 + Math.random() * 0.55),
+            scaleY: front ? (0.16 + Math.random() * 0.12) : (0.26 + Math.random() * 0.22),
+            speed: (front ? 0.022 : 0.011) * (0.65 + Math.random() * 0.85) * (i % 3 === 0 ? -1 : 1),
+            phase: Math.random() * Math.PI * 2,
+            alpha: front ? (0.26 + Math.random() * 0.22) : (0.34 + Math.random() * 0.28),
+            tinted: i % 2 === 0,
+        });
+    }
 
     function resizeCanvas() {
         W = window.innerWidth || 1280;
@@ -210,6 +277,15 @@
         dpr = Math.min(2, window.devicePixelRatio || 1);
         fxCanvas.width = Math.round(W * dpr);
         fxCanvas.height = Math.round(H * dpr);
+        const fogScale = Math.min(1, dpr * 0.55); // soft half-res fog = silky smooth + ultra low GPU cost
+        if (fogBackCanvas) {
+            fogBackCanvas.width = Math.max(2, Math.round(W * fogScale));
+            fogBackCanvas.height = Math.max(2, Math.round(H * fogScale));
+        }
+        if (fogFrontCanvas) {
+            fogFrontCanvas.width = Math.max(2, Math.round(W * fogScale));
+            fogFrontCanvas.height = Math.max(2, Math.round(H * fogScale));
+        }
     }
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
@@ -408,7 +484,42 @@
             }
         });
 
-        // 5. Render Floating Cyber Embers on FX Canvas
+        // 5. Render Volumetric Background & Ground Fog Layers
+        const [ar, ag, ab] = hexToRgb(cfg.accentColor);
+        const fogAmt = Math.max(0, (cfg.fog ?? 85) / 100);
+        ensureFogSprites(ar, ag, ab, cfg.bgMode === "bright");
+
+        if (fogBackCtx && fogFrontCtx) {
+            const bw = fogBackCanvas.width, bh = fogBackCanvas.height;
+            fogBackCtx.clearRect(0, 0, bw, bh);
+            fogFrontCtx.clearRect(0, 0, fogFrontCanvas.width, fogFrontCanvas.height);
+
+            if (fogAmt > 0.01) {
+                const windDrift = px * 0.012;
+                const brightBoost = 0.78 + 0.35 * pulseWave;
+                for (let i = 0; i < fogClouds.length; i++) {
+                    const cl = fogClouds[i];
+                    cl.u = (cl.u + (cl.speed + windDrift) * dt + 1.6) % 1.6;
+                    const tctx = cl.front ? fogFrontCtx : fogBackCtx;
+                    const cw = cl.front ? fogFrontCanvas.width : bw;
+                    const ch = cl.front ? fogFrontCanvas.height : bh;
+                    const x = (cl.u - 0.3) * cw + Math.sin(elapsed * 0.35 + cl.phase) * cw * 0.03;
+                    const y = cl.yNorm * ch + Math.cos(elapsed * 0.28 + cl.phase) * ch * 0.025;
+                    const rw = cl.scaleX * cw * (0.94 + 0.08 * Math.sin(elapsed * 0.4 + cl.phase));
+                    const rh = cl.scaleY * ch * (0.94 + 0.08 * Math.cos(elapsed * 0.35 + cl.phase));
+                    const a = Math.min(0.85, cl.alpha * fogAmt * brightBoost);
+                    tctx.save();
+                    tctx.globalAlpha = a;
+                    tctx.translate(x, y);
+                    tctx.rotate(Math.sin(elapsed * 0.12 + cl.phase) * 0.08);
+                    const sp = cl.tinted ? fogSpriteAccent : fogSpriteNeutral;
+                    tctx.drawImage(sp, -rw * 0.5, -rh * 0.5, rw, rh);
+                    tctx.restore();
+                }
+            }
+        }
+
+        // 6. Render Floating Cyber Embers on FX Canvas
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
         const targetCount = Math.round(cfg.particles * 7);
@@ -417,7 +528,6 @@
             spawnParticle();
             sparkAcc -= 1;
         }
-        const [ar, ag, ab] = hexToRgb(cfg.accentColor);
         for (let i = particles.length - 1; i >= 0; i--) {
             const p = particles[i];
             p.life += dt;

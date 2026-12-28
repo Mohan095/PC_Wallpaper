@@ -192,6 +192,7 @@ DEFAULT_STATE = {
         "bgMode": "pulse",
         "brightness": 100,
         "glow": 110,
+        "fog": 85,
         "accentColor": "#18F28C",
         "devName": "developer_mohan",
         "typingSpeed": 6,
@@ -443,49 +444,130 @@ def set_dark_titlebar(hwnd: int) -> None:
 
 
 _STUDIO_BIG_HICON = 0
+_STUDIO_SMALL_HICON = 0
+APP_USER_MODEL_ID = "PlushStudio.LiveWallpaper.v3"
+
+
+def _set_window_shell_properties(hwnd: int) -> None:
+    """Bind AUMID + custom .ico RelaunchIconResource directly to the HWND's IPropertyStore
+    so Windows 11 Taskbar ALWAYS displays our custom Plush Logo instead of python.exe's icon."""
+    if not hwnd or not ICON_PATH.exists():
+        return
+    try:
+        class GUID(ctypes.Structure):
+            _fields_ = [
+                ("Data1", wintypes.DWORD),
+                ("Data2", wintypes.WORD),
+                ("Data3", wintypes.WORD),
+                ("Data4", ctypes.c_ubyte * 8),
+            ]
+
+        class PROPERTYKEY(ctypes.Structure):
+            _fields_ = [("fmtid", GUID), ("pid", wintypes.DWORD)]
+
+        class PROPVARIANT(ctypes.Structure):
+            _fields_ = [
+                ("vt", wintypes.WORD),
+                ("wReserved1", wintypes.WORD),
+                ("wReserved2", wintypes.WORD),
+                ("wReserved3", wintypes.WORD),
+                ("pwszVal", wintypes.LPWSTR),
+                ("pad", ctypes.c_void_p),
+            ]
+
+        IID_IPropertyStore = GUID(
+            0x886D8EEB, 0x8CF2, 0x4446, (ctypes.c_ubyte * 8)(0x8D, 0x02, 0xCD, 0xBA, 0x1D, 0xBD, 0xCF, 0x99)
+        )
+        AUMID_FMTID = GUID(
+            0x9F4C2855, 0x9F79, 0x4B39, (ctypes.c_ubyte * 8)(0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3)
+        )
+        PKEY_ID = PROPERTYKEY(AUMID_FMTID, 5)
+        PKEY_ICON = PROPERTYKEY(AUMID_FMTID, 3)
+        PKEY_NAME = PROPERTYKEY(AUMID_FMTID, 4)
+
+        shell32 = ctypes.windll.shell32
+        shell32.SHGetPropertyStoreForWindow.argtypes = [
+            wintypes.HWND, ctypes.POINTER(GUID), ctypes.POINTER(ctypes.c_void_p)
+        ]
+        shell32.SHGetPropertyStoreForWindow.restype = ctypes.c_long
+
+        pstore = ctypes.c_void_p()
+        hr = shell32.SHGetPropertyStoreForWindow(hwnd, ctypes.byref(IID_IPropertyStore), ctypes.byref(pstore))
+        if hr != 0 or not pstore.value:
+            return
+
+        # IPropertyStore vtable: 0 QueryInterface, 1 AddRef, 2 Release, 6 SetValue, 7 Commit
+        vtbl = ctypes.cast(ctypes.cast(pstore, ctypes.POINTER(ctypes.c_void_p)).contents, ctypes.POINTER(ctypes.c_void_p))
+        Release = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(vtbl[2])
+        SetValue = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(PROPERTYKEY), ctypes.POINTER(PROPVARIANT))(vtbl[6])
+        Commit = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p)(vtbl[7])
+
+        VT_LPWSTR = 31
+        for key, text in (
+            (PKEY_ID, APP_USER_MODEL_ID),
+            (PKEY_ICON, f"{ICON_PATH},0"),
+            (PKEY_NAME, "Plush Live Wallpaper"),
+        ):
+            pv = PROPVARIANT()
+            pv.vt = VT_LPWSTR
+            pv.pwszVal = text
+            SetValue(pstore, ctypes.byref(key), ctypes.byref(pv))
+        Commit(pstore)
+        Release(pstore)
+    except Exception:
+        pass
 
 
 def style_studio_window(hwnd: int, win: webview.Window | None = None) -> None:
-    """Apply dark titlebar, remove the Python snake titlebar logo, and set our custom taskbar icon."""
-    global _STUDIO_BIG_HICON
+    """Apply dark titlebar and enforce our custom Plush app logo on both Titlebar and Windows 11 Taskbar."""
+    global _STUDIO_BIG_HICON, _STUDIO_SMALL_HICON
     if not hwnd:
         return
     set_dark_titlebar(hwnd)
 
-    # Hide titlebar icon via WinForms Form.ShowIcon = False if available
-    if win is not None:
+    # Set WinForms Form.Icon directly to our custom app logo (.ico) so Taskbar & Titlebar never show Python logo
+    if win is not None and ICON_PATH.exists():
         try:
             native = getattr(win, "native", None)
             if native is not None:
-                def _hide_icon():
+                def _apply_winforms_icon():
                     try:
-                        native.ShowIcon = False
+                        from System.Drawing import Icon as NetIcon
+                        native.ShowIcon = True
+                        native.Icon = NetIcon(str(ICON_PATH))
                     except Exception:
                         pass
                 if getattr(native, "InvokeRequired", False):
                     from System import Action
-                    native.BeginInvoke(Action(_hide_icon))
+                    native.BeginInvoke(Action(_apply_winforms_icon))
                 else:
-                    _hide_icon()
+                    _apply_winforms_icon()
         except Exception:
             pass
 
-    # Remove titlebar small icon at Win32 level (WS_EX_DLGMODALFRAME + ICON_SMALL = 0)
+    # Apply multi-size Win32 icons (both ICON_BIG and ICON_SMALL + window class icons)
     try:
         ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
-        user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_DLGMODALFRAME)
-        user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, 0)
-        user32.SetClassLongPtrW(hwnd, GCLP_HICONSM, 0)
+        if ex & WS_EX_DLGMODALFRAME:
+            user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & ~WS_EX_DLGMODALFRAME)
 
-        # Keep our custom Plush icon on the Windows 11 Taskbar & Alt-Tab switcher (never Python logo)
         if ICON_PATH.exists():
             if not _STUDIO_BIG_HICON:
                 _STUDIO_BIG_HICON = int(
                     user32.LoadImageW(None, str(ICON_PATH), IMAGE_ICON, 48, 48, LR_LOADFROMFILE) or 0
                 )
+            if not _STUDIO_SMALL_HICON:
+                _STUDIO_SMALL_HICON = int(
+                    user32.LoadImageW(None, str(ICON_PATH), IMAGE_ICON, 16, 16, LR_LOADFROMFILE) or 0
+                )
             if _STUDIO_BIG_HICON:
                 user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, _STUDIO_BIG_HICON)
                 user32.SetClassLongPtrW(hwnd, GCLP_HICON, _STUDIO_BIG_HICON)
+            if _STUDIO_SMALL_HICON:
+                user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, _STUDIO_SMALL_HICON)
+                user32.SetClassLongPtrW(hwnd, GCLP_HICONSM, _STUDIO_SMALL_HICON)
+
+        _set_window_shell_properties(hwnd)
 
         user32.SetWindowPos(
             hwnd,
@@ -1405,6 +1487,12 @@ class PlushWallpaperController:
             if self.studio_hwnd:
                 style_studio_window(self.studio_hwnd, self.studio_win)
 
+            def _reapply_icon_late() -> None:
+                time.sleep(0.8)
+                if not self._quitting and self.studio_hwnd:
+                    style_studio_window(self.studio_hwnd, self.studio_win)
+            threading.Thread(target=_reapply_icon_late, daemon=True).start()
+
             self.notify_studio()
             self._start_tray()
             threading.Thread(target=self._background_loop, daemon=True).start()
@@ -1429,7 +1517,7 @@ def acquire_single_instance() -> int | None:
 
 def main() -> None:
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PlushStudio.LiveWallpaper.v2")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
     except Exception:
         pass
     enable_dpi_awareness()

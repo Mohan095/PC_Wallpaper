@@ -126,6 +126,28 @@
         .scene.bg-bright .mini-code { color: rgba(16, 32, 29, 0.48); }
         .scene.bg-bright .brand-mark { color: rgba(16, 32, 29, 0.62); }
 
+        /* Volumetric background & foreground mist canvases */
+        #fog-back-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+        #fog-front-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 6;
+            mix-blend-mode: screen;
+        }
+        .scene.bg-bright #fog-front-canvas {
+            mix-blend-mode: normal;
+        }
+
         /* Ambient particles canvas */
         #fx-canvas {
             position: absolute;
@@ -328,9 +350,9 @@
         /* Glowing Emerald Visor Eye Flare (aligned with helmet visor) */
         .visor-flare {
             position: absolute;
-            top: 19.6%;
-            left: 50.8%;
-            width: 56%;
+            top: 18.4%;
+            left: 50.25%;
+            width: 54%;
             height: 14px;
             transform: translate(-50%, -50%);
             pointer-events: none;
@@ -488,6 +510,7 @@
         <div class="floor-layer">
             <div class="floor-grid"></div>
         </div>
+        <canvas id="fog-back-canvas"></canvas>
         <canvas id="fx-canvas"></canvas>
 
         <div class="stage-content">
@@ -521,6 +544,7 @@
             <div class="brand-mark" id="brand-mark">◆ CYBER SAMURAI STUDIO</div>
             <div class="mini-code" id="mini-code"></div>
         </div>
+        <canvas id="fog-front-canvas"></canvas>
     </div>
 
     <script src="cyber-samurai.js"></script>

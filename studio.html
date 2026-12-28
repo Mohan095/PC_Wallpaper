@@ -971,6 +971,7 @@
                     </div>
                     <div class="slider-row"><div class="slider-head"><label>BG Brightness</label><output id="out-cs-bright">100%</output></div><input id="cs-bright" type="range" min="55" max="180" step="5" value="100" /></div>
                     <div class="slider-row"><div class="slider-head"><label>Horizon Glow</label><output id="out-cs-glow">110%</output></div><input id="cs-glow" type="range" min="0" max="200" step="5" value="110" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Background Fog</label><output id="out-cs-fog">85%</output></div><input id="cs-fog" type="range" min="0" max="150" step="5" value="85" /></div>
                 </section>
 
                 <section class="card" style="margin-top: 11px;">
@@ -1401,6 +1402,9 @@
                 document.getElementById("out-cs-bright").textContent = cs.brightness + "%";
                 document.getElementById("cs-glow").value = cs.glow;
                 document.getElementById("out-cs-glow").textContent = cs.glow + "%";
+                const fogVal = cs.fog !== undefined ? cs.fog : 85;
+                document.getElementById("cs-fog").value = fogVal;
+                document.getElementById("out-cs-fog").textContent = fogVal + "%";
                 const devEl = document.getElementById("cs-dev");
                 if (document.activeElement !== devEl) devEl.value = cs.devName || "developer_mohan";
                 document.getElementById("cs-loop").checked = Boolean(cs.loopTyping);
@@ -1665,6 +1669,7 @@
             document.getElementById("cs-accent").addEventListener("input", (e) => patchTpl("cyber-samurai", { accentColor: e.target.value }));
             bindSlider("cs-bright", "out-cs-bright", (v) => v + "%", "cyber-samurai", (v) => ({ brightness: v }));
             bindSlider("cs-glow", "out-cs-glow", (v) => v + "%", "cyber-samurai", (v) => ({ glow: v }));
+            bindSlider("cs-fog", "out-cs-fog", (v) => v + "%", "cyber-samurai", (v) => ({ fog: v }));
             document.getElementById("cs-dev").addEventListener("input", (e) => patchTpl("cyber-samurai", { devName: e.target.value }));
             document.getElementById("cs-loop").addEventListener("change", (e) => patchTpl("cyber-samurai", { loopTyping: e.target.checked }));
             bindSlider("cs-tspeed", "out-cs-tspeed", String, "cyber-samurai", (v) => ({ typingSpeed: v }));

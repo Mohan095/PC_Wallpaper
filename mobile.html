@@ -694,6 +694,10 @@
                         <input id="m-cs-spd" type="range" min="1" max="10" step="1" value="6" />
                     </div>
                     <div class="slider-row">
+                        <div class="slider-head"><span>Background Fog</span><output id="o-cs-fog">85%</output></div>
+                        <input id="m-cs-fog" type="range" min="0" max="150" step="5" value="85" />
+                    </div>
+                    <div class="slider-row">
                         <div class="slider-head"><span>Char Effect</span><output id="o-cs-fx">7</output></div>
                         <input id="m-cs-fx" type="range" min="0" max="10" step="1" value="7" />
                     </div>
@@ -1051,6 +1055,10 @@
         document.getElementById("m-cs-spd").addEventListener("input", (e) => {
             document.getElementById("o-cs-spd").textContent = e.target.value;
             pushConfig({ typingSpeed: Number(e.target.value) });
+        });
+        document.getElementById("m-cs-fog").addEventListener("input", (e) => {
+            document.getElementById("o-cs-fog").textContent = e.target.value + "%";
+            pushConfig({ fog: Number(e.target.value) });
         });
         document.getElementById("m-cs-fx").addEventListener("input", (e) => {
             document.getElementById("o-cs-fx").textContent = e.target.value;

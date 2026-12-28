@@ -197,6 +197,7 @@
         dot.style.background = meta.color;
         dot.style.boxShadow = `0 0 10px ${meta.color}`;
         chip.textContent = meta.label;
+        chip.style.setProperty("--status-dot-color", meta.color);
     }
 
     function updateSkillReadout(bookIdx) {
@@ -212,6 +213,24 @@
             if (lbl) lbl.textContent = bar.name;
             if (val) val.textContent = bar.pct + "%";
             if (fill) fill.style.width = bar.pct + "%";
+        });
+        // Sync right-side bento stats panel inside My Details card
+        const pctNum = parseInt(b.subtitle, 10) || 90;
+        const activePct = document.getElementById("stat-active-pct");
+        const activeTitle = document.getElementById("stat-active-title");
+        const activeFill = document.getElementById("stat-active-fill");
+        if (activePct) activePct.textContent = pctNum + "%";
+        if (activeTitle) activeTitle.textContent = b.title;
+        if (activeFill) activeFill.style.width = pctNum + "%";
+        document.querySelectorAll("#stat-book-dots .stat-dot").forEach((d, idx) => {
+            d.classList.toggle("active", idx === bookIdx);
+        });
+    }
+
+    const cycleBooksTile = document.getElementById("stat-cycle-books");
+    if (cycleBooksTile) {
+        cycleBooksTile.addEventListener("click", () => {
+            if (bookshelfApi) bookshelfApi.nextBook();
         });
     }
 
@@ -229,9 +248,9 @@
         const ADV = {
             openMs: 440, closeMs: 360, staggerMs: 40, openDelayMs: 110, closeDelayMs: 340,
             morphBlur: 6, labelBlur: 3, labelFadeMs: 220, tooltipSlideMs: 260,
-            glossMs: 250, glossStrength: 75, buttonSize: 40, buttonGap: 46,
-            trayX: 38, trayY: 46, trayPad: 5, ringSize: 34, dotSize: 24, dotY: 36,
-            tooltipGap: 6, iconSize: 52, avatarScale: 112, parallax: 8, demoRestMs: 1600,
+            glossMs: 250, glossStrength: 75, buttonSize: 30, buttonGap: 36,
+            trayPad: 5, ringSize: 28, dotSize: 19,
+            tooltipGap: 7, iconSize: 54, avatarScale: 105, parallax: 6, demoRestMs: 2200,
         };
 
         function damp(x, v, k, target, ms, dt) {
@@ -372,37 +391,41 @@
         function tick(dt) {
             S.simT += dt;
             const t = S.simT;
-            const w = S.w || 220, h = S.h || 180;
-            const D = clamp(Math.min(w * 0.60, h * 0.72), 86, 134);
-            const cx = w * 0.36;
-            const cy = h * 0.56;
+            const w = S.w || 180, h = S.h || 176;
+            // Centered circular avatar with zero-overlap bottom-docked morphing status tray
+            const D = clamp(Math.min(w * 0.68, h * 0.64), 88, 126);
+            const cx = w * 0.50;
+            const cy = h * 0.42;
             const hs = ADV.avatarScale / 100;
 
             const b = (ADV.buttonSize / 100) * D;
             const step = (ADV.buttonGap / 100) * D;
             const pad = (ADV.trayPad / 100) * D;
-            const x0 = (ADV.trayX / 100) * D;
-            const sy = (-ADV.trayY / 100) * D;
-            const trayL = x0 - b / 2 - pad;
-            const trayT = sy - b / 2 - pad;
             const trayW = 2 * step + b + 2 * pad;
             const trayH = b + 2 * pad;
+            // Centered horizontally right below the avatar (never overlaps name on the right!)
+            const x0 = -step;
+            const sy = 0.52 * D;
+            const trayL = -trayW / 2;
+            const trayT = sy - b / 2 - pad;
             const r0 = (ADV.ringSize / 100) * D;
             const dotD = (ADV.dotSize / 100) * D;
-            const dX = trayL + r0 / 2;
-            const dY = (-ADV.dotY / 100) * D;
-            const slots = [x0, x0 + step, x0 + 2 * step];
+            // Closed dot sits cleanly at the lower-right rim of the circular avatar
+            const dX = 0.34 * D;
+            const dY = 0.34 * D;
+            const slots = [x0, 0, step];
 
             const p0 = clamp(S.p);
             const rx = ptr.x - cx - S.px;
             const ry = ptr.y - cy - S.py;
             const avR = (D / 2) * (1 + (hs - 1) * p0);
+            const capL0 = lerp(dX - r0 / 2, trayL, p0);
             const capT0 = lerp(dY - r0 / 2, trayT, p0);
             const capW0 = lerp(r0, trayW, p0);
             const capH0 = lerp(r0, trayH, p0);
-            const m = 0.08 * D;
-            const inCap = rx > trayL - m && rx < trayL + capW0 + m && ry > capT0 - m && ry < capT0 + capH0 + m;
-            const inBridge = p0 > 0.5 && rx > 0 && rx < trayL + capW0 && ry > capT0 && ry < 0;
+            const m = 0.10 * D;
+            const inCap = rx > capL0 - m && rx < capL0 + capW0 + m && ry > capT0 - m && ry < capT0 + capH0 + m;
+            const inBridge = p0 > 0.4 && Math.abs(rx) < trayW * 0.55 && ry > 0 && ry < capT0 + capH0;
             const inZone = ptr.inside && (Math.hypot(rx, ry) < avR + m * 0.5 || inCap || inBridge);
 
             let hitIdx = -1;
@@ -454,23 +477,25 @@
             damp(S, S.vel, "px", gx * ADV.parallax, 750, dt);
             damp(S, S.vel, "py", gy * ADV.parallax, 750, dt);
 
+            const light = cfg.theme === "light";
             avEl.style.width = `${D}px`;
             avEl.style.height = `${D}px`;
             avEl.style.transform = `translate3d(${cx - D / 2 + S.px * 0.6}px, ${cy - D / 2 + S.py * 0.6}px, 0) scale(${1 + (hs - 1) * p})`;
-            avEl.style.boxShadow = `0 ${0.06 * D}px ${0.18 * D}px rgba(0,0,0,0.5)`;
+            avEl.style.border = light ? "3px solid rgba(12,12,14,0.85)" : "3px solid rgba(255,255,255,0.22)";
+            avEl.style.boxShadow = `0 ${0.08 * D}px ${0.22 * D}px rgba(0,0,0,0.55), 0 0 0 1px ${light ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)"}`;
 
             const ox = cx + S.px, oy = cy + S.py;
+            const cL = lerp(dX - r0 / 2, trayL, p);
             const cT = lerp(dY - r0 / 2, trayT, p);
             const cW = lerp(r0, trayW, p);
             const cH = lerp(r0, trayH, p);
-            const light = cfg.theme === "light";
             capEl.style.width = `${cW}px`;
             capEl.style.height = `${cH}px`;
             capEl.style.borderRadius = `${cH / 2}px`;
-            capEl.style.transform = `translate3d(${ox + trayL}px, ${oy + cT}px, 0)`;
-            capEl.style.background = light ? "rgba(255,255,255,0.95)" : "rgba(28,28,30,0.94)";
-            capEl.style.border = light ? "1px solid rgba(20,20,24,0.12)" : "1px solid #35353B";
-            capEl.style.boxShadow = `0 ${0.02 * D}px ${0.08 * D}px rgba(0,0,0,0.4)`;
+            capEl.style.transform = `translate3d(${ox + cL}px, ${oy + cT}px, 0)`;
+            capEl.style.background = light ? "rgba(255,255,255,0.96)" : "rgba(18,18,22,0.96)";
+            capEl.style.border = light ? "1px solid rgba(20,20,24,0.16)" : "1px solid rgba(255,255,255,0.18)";
+            capEl.style.boxShadow = `0 ${0.04 * D}px ${0.14 * D}px rgba(0,0,0,0.5)`;
 
             const stg = ADV.staggerMs / ADV.openMs;
             const motion = 4 * p * (1 - p);
@@ -523,18 +548,19 @@
                 damp(S, S.vel, "tW", tW, ADV.tooltipSlideMs, dt);
             }
             const tve = clamp(S.tv);
-            const tyC = trayT - (ADV.tooltipGap / 100) * D - th / 2;
+            const tyC = trayT + trayH + (ADV.tooltipGap / 100) * D + th / 2;
             tipEl.style.visibility = tve < 0.03 ? "hidden" : "visible";
             tipEl.style.width = `${S.tW}px`;
             tipEl.style.height = `${th}px`;
             tipEl.style.borderRadius = `${th / 2}px`;
-            tipEl.style.transform = `translate3d(${ox + S.tx - S.tW / 2}px, ${oy + tyC - th / 2 + (1 - tve) * 5}px, 0)`;
+            tipEl.style.transform = `translate3d(${ox + S.tx - S.tW / 2}px, ${oy + tyC - th / 2 - (1 - tve) * 5}px, 0)`;
             tipEl.style.opacity = `${tve}`;
-            tipEl.style.background = "#232326";
-            tipEl.style.border = "1px solid #35353B";
+            tipEl.style.background = light ? "#111114" : "#FFFFFF";
+            tipEl.style.border = light ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(255,255,255,0.9)";
+            tipEl.style.boxShadow = "0 6px 18px rgba(0,0,0,0.45)";
             for (let i = 0; i < 3; i++) {
                 lblEls[i].style.fontSize = `${fs}px`;
-                lblEls[i].style.color = "#F4F4F4";
+                lblEls[i].style.color = light ? "#FFFFFF" : "#0A0A0A";
                 lblEls[i].style.opacity = `${clamp(S.lo[i])}`;
             }
             root.style.cursor = (hitIdx >= 0 || inZone) ? "pointer" : "default";

@@ -159,28 +159,19 @@
         .details-card {
             position: relative;
             border-radius: 26px;
-            background: var(--black-elevated);
+            background:
+                radial-gradient(ellipse 60% 80% at 14% 20%, rgba(255, 255, 255, 0.055) 0%, transparent 65%),
+                var(--black-elevated);
             border: 1px solid var(--border-dark);
-            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.11);
             display: grid;
-            grid-template-columns: clamp(220px, 24%, 280px) minmax(0, 1fr) auto;
+            grid-template-columns: clamp(168px, 19%, 212px) minmax(0, 1fr) clamp(178px, 21%, 220px);
             align-items: center;
-            gap: clamp(16px, 2.2vw, 30px);
-            padding: clamp(18px, 2.2vw, 28px) clamp(22px, 2.8vw, 36px);
+            gap: clamp(18px, 2.2vw, 30px);
+            padding: clamp(18px, 2.1vw, 26px) clamp(20px, 2.5vw, 32px);
             overflow: visible;
             min-height: 0;
             transition: border-color 0.25s ease;
-        }
-        .details-card::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 26px;
-            bottom: 26px;
-            width: 4px;
-            border-radius: 0 4px 4px 0;
-            background: var(--text-light);
-            opacity: 0.9;
         }
         .details-card.highlight {
             border-color: var(--border-strong);
@@ -189,48 +180,60 @@
             position: relative;
             width: 100%;
             height: 100%;
-            min-height: 160px;
+            min-height: 176px;
             overflow: visible;
         }
         .details-copy {
             display: flex;
             flex-direction: column;
-            gap: 9px;
+            gap: 10px;
             min-width: 0;
         }
         .details-kicker {
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            font-size: 10.5px;
-            font-weight: 700;
+            font-size: 10px;
+            font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.16em;
+            letter-spacing: 0.18em;
             color: var(--muted-light);
         }
         .details-status-chip {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 3px 11px;
+            padding: 4px 11px;
             border-radius: 999px;
             font-size: 11px;
             font-weight: 700;
             letter-spacing: 0.01em;
             text-transform: none;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.16);
             color: var(--text-light);
+        }
+        body.theme-light .details-status-chip {
+            background: rgba(0, 0, 0, 0.06);
+            border-color: rgba(0, 0, 0, 0.14);
+        }
+        .details-status-chip::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--status-dot-color, #28C840);
+            box-shadow: 0 0 8px var(--status-dot-color, #28C840);
         }
         .details-name-row {
             display: flex;
-            align-items: baseline;
-            gap: 14px;
+            align-items: center;
+            gap: 12px;
             flex-wrap: wrap;
         }
         .details-name {
             font-family: var(--font-sans);
-            font-size: clamp(32px, 3.5vw, 50px);
+            font-size: clamp(32px, 3.3vw, 48px);
             font-weight: 800;
             line-height: 1.02;
             letter-spacing: -0.04em;
@@ -239,35 +242,39 @@
         .details-role {
             display: inline-flex;
             align-items: center;
-            padding: 4px 12px;
+            padding: 5px 13px;
             border-radius: 999px;
             background: var(--text-light);
             color: var(--bg);
-            font-size: clamp(11.5px, 1vw, 13px);
-            font-weight: 700;
-            letter-spacing: 0.03em;
+            font-size: clamp(11px, 0.95vw, 12.5px);
+            font-weight: 800;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
         }
         .details-bio {
-            font-size: clamp(12.5px, 1.05vw, 14.5px);
-            line-height: 1.55;
+            font-size: clamp(12.5px, 1.02vw, 14px);
+            line-height: 1.56;
             color: var(--muted-light);
-            max-width: 60ch;
+            max-width: 54ch;
         }
         .details-pills {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
-            margin-top: 4px;
+            margin-top: 2px;
         }
         .detail-pill {
             font-size: 11px;
             font-weight: 600;
             padding: 5px 12px;
             border-radius: 999px;
-            background: transparent;
+            background: rgba(255, 255, 255, 0.04);
             border: 1px solid var(--border-dark);
             color: var(--text-light);
+            letter-spacing: 0.01em;
+        }
+        body.theme-light .detail-pill {
+            background: rgba(0, 0, 0, 0.04);
         }
         .detail-pill.solid {
             background: var(--text-light);
@@ -276,38 +283,141 @@
             font-weight: 700;
         }
 
-        /* Right-side Light White Mini Stat Block inside Profile Card */
-        .profile-badge-box {
+        /* Right-side Architectural Monochrome Bento Stats Stack */
+        .profile-stats-stack {
             display: flex;
             flex-direction: column;
-            align-items: flex-end;
-            justify-content: space-between;
             gap: 10px;
-            padding: 16px 18px;
+            padding-left: clamp(14px, 1.8vw, 22px);
+            border-left: 1px solid var(--border-dark);
+            align-self: stretch;
+            justify-content: center;
+            min-width: 0;
+        }
+        .stat-tile-white {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 13px 16px;
             border-radius: 18px;
             background: var(--white-elevated);
             color: var(--text-dark);
-            min-width: 148px;
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 #ffffff;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
-        .profile-badge-label {
-            font-size: 10px;
+        .stat-tile-white:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 #ffffff;
+        }
+        .stat-tile-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .stat-kicker-dark {
+            font-size: 9.5px;
             font-weight: 800;
-            letter-spacing: 0.14em;
+            letter-spacing: 0.15em;
             text-transform: uppercase;
             color: var(--muted-dark);
         }
-        .profile-badge-num {
-            font-size: 30px;
+        .stat-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .stat-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(10, 10, 10, 0.22);
+            transition: width 0.25s ease, background 0.25s ease;
+        }
+        body.theme-light .stat-dot {
+            background: rgba(255, 255, 255, 0.26);
+        }
+        .stat-dot.active {
+            width: 16px;
+            background: var(--text-dark);
+        }
+        .stat-main-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .stat-num-dark {
+            font-size: 28px;
             font-weight: 800;
-            letter-spacing: -0.04em;
+            letter-spacing: -0.05em;
             line-height: 1;
             color: var(--text-dark);
         }
-        .profile-badge-sub {
-            font-size: 11px;
-            font-weight: 600;
+        .stat-sub-dark {
+            font-size: 10.5px;
+            font-weight: 700;
             color: var(--muted-dark);
+            white-space: nowrap;
+        }
+
+        .stat-tile-dark {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            padding: 12px 15px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid var(--border-dark);
+            color: var(--text-light);
+        }
+        body.theme-light .stat-tile-dark {
+            background: rgba(0, 0, 0, 0.045);
+        }
+        .stat-kicker-light {
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--muted-light);
+        }
+        .stat-meter-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .stat-meter-val {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--text-light);
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-meter-name {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted-light);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .stat-meter-track {
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            overflow: hidden;
+        }
+        body.theme-light .stat-meter-track {
+            background: rgba(0, 0, 0, 0.12);
+        }
+        .stat-meter-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--text-light);
+            transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         /* 3. WIDE BOTTOM ROW: DARK BLACK BOOKSHELF + LIGHT WHITE SKILL CARD */
@@ -516,8 +626,8 @@
         body.wallpaper-mode .badge-controls { display: none; }
 
         @media (max-width: 1140px) {
-            .profile-badge-box { display: none; }
-            .details-card { grid-template-columns: clamp(190px, 26%, 250px) minmax(0, 1fr); }
+            .profile-stats-stack { display: none; }
+            .details-card { grid-template-columns: clamp(164px, 23%, 210px) minmax(0, 1fr); }
         }
 
         /* Responsive Mobile Portrait Screen Layout */
@@ -582,7 +692,7 @@
                 <div class="status-stage" id="status-stage"></div>
                 <div class="details-copy">
                     <div class="details-kicker">
-                        <span>My Details</span>
+                        <span>Profile</span>
                         <span class="details-status-chip" id="details-status-chip">Online</span>
                     </div>
                     <div class="details-name-row">
@@ -596,10 +706,32 @@
                         <span class="detail-pill" id="pill-tag">Open to Projects</span>
                     </div>
                 </div>
-                <div class="profile-badge-box" aria-hidden="true">
-                    <span class="profile-badge-label">Skills</span>
-                    <span class="profile-badge-num">04</span>
-                    <span class="profile-badge-sub">Interactive 3D</span>
+                <div class="profile-stats-stack" id="profile-stats-stack">
+                    <div class="stat-tile-white" id="stat-cycle-books" title="Click to flip next skill book">
+                        <div class="stat-tile-top">
+                            <span class="stat-kicker-dark">Core Skills</span>
+                            <span class="stat-dots" id="stat-book-dots">
+                                <span class="stat-dot active"></span>
+                                <span class="stat-dot"></span>
+                                <span class="stat-dot"></span>
+                                <span class="stat-dot"></span>
+                            </span>
+                        </div>
+                        <div class="stat-main-row">
+                            <span class="stat-num-dark">04</span>
+                            <span class="stat-sub-dark">Interactive 3D &rarr;</span>
+                        </div>
+                    </div>
+                    <div class="stat-tile-dark">
+                        <span class="stat-kicker-light">Active Focus</span>
+                        <div class="stat-meter-row">
+                            <span class="stat-meter-val" id="stat-active-pct">94%</span>
+                            <span class="stat-meter-name" id="stat-active-title">3D &amp; WebGL</span>
+                        </div>
+                        <div class="stat-meter-track">
+                            <div class="stat-meter-fill" id="stat-active-fill" style="width:94%"></div>
+                        </div>
+                    </div>
                 </div>
             </section>
 

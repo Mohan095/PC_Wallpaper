@@ -121,8 +121,7 @@
         .scene.bg-bright .code-line .tok-red { color: #c81e2e; text-shadow: none; }
         .scene.bg-bright .code-line .tok-violet { color: #6732b8; text-shadow: none; }
         .scene.bg-bright .code-line .tok-green { color: #0b8a4e; text-shadow: none; }
-        .scene.bg-bright .barcode-num { color: rgba(16, 32, 29, 0.75); }
-        .scene.bg-bright .barcode-bars span { background: rgba(16, 32, 29, 0.72); }
+        .scene.bg-bright .code-lang-badge { color: rgba(16, 32, 29, 0.78); background: rgba(16, 32, 29, 0.08); border-color: rgba(16, 32, 29, 0.16); }
         .scene.bg-bright .mini-code { color: rgba(16, 32, 29, 0.48); }
         .scene.bg-bright .brand-mark { color: rgba(16, 32, 29, 0.62); }
 
@@ -166,26 +165,50 @@
             z-index: 4;
         }
 
-        /* 1. LEFT: LIVE CODE TYPING BLOCK + BARCODE CAPSULE */
+        /* 1. LEFT: LIVE CODE TYPING BLOCK (Java / HTML / Python / R / SQL) */
         .code-zone {
             position: absolute;
-            left: clamp(28px, 11vw, 195px);
-            top: clamp(44px, 14vh, 145px);
-            max-width: min(560px, 50vw);
+            left: clamp(28px, 9vw, 170px);
+            top: clamp(44px, 16vh, 165px);
+            max-width: min(620px, 52vw);
             z-index: 6;
             will-change: transform;
         }
+        .code-lang-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 12px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: rgba(var(--accent-rgb), 0.1);
+            border: 1px solid rgba(var(--accent-rgb), 0.28);
+            backdrop-filter: blur(8px);
+        }
+        .code-lang-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
         .code-block {
             font-size: clamp(13px, 1.38vw, 21px);
-            line-height: 1.56;
+            line-height: 1.58;
             letter-spacing: 0.02em;
             font-weight: 500;
-            white-space: pre;
+            white-space: pre-wrap;
             min-height: 11.2em;
         }
         .code-line {
             display: block;
-            min-height: 1.56em;
+            min-height: 1.58em;
         }
         .tok-muted { color: var(--code-muted); }
         .tok-gold { color: #f6c93b; text-shadow: 0 0 14px rgba(246, 201, 59, 0.25); }
@@ -208,59 +231,6 @@
         @keyframes blink {
             0%, 49% { opacity: 1; }
             50%, 100% { opacity: 0.1; }
-        }
-
-        /* Barcode scanner pill below code */
-        .barcode-pill {
-            position: relative;
-            margin-top: clamp(26px, 5.5vh, 66px);
-            margin-left: clamp(24px, 5.5vw, 90px);
-            width: clamp(160px, 15vw, 224px);
-            padding: 12px 22px 10px;
-            border-radius: 999px;
-            background: var(--barcode-bg);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            overflow: hidden;
-        }
-        .barcode-bars {
-            width: 100%;
-            height: 24px;
-            display: flex;
-            align-items: stretch;
-            justify-content: space-between;
-            gap: 2px;
-        }
-        .barcode-bars span {
-            background: rgba(215, 225, 226, 0.58);
-            border-radius: 1px;
-        }
-        .barcode-scan {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            width: 26px;
-            left: -30px;
-            background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.55), transparent);
-            animation: scanBar 3.6s ease-in-out infinite;
-            pointer-events: none;
-        }
-        @keyframes scanBar {
-            0%, 100% { left: -30px; opacity: 0; }
-            15% { opacity: 1; }
-            50% { left: calc(100% + 10px); opacity: 1; }
-            55% { opacity: 0; }
-        }
-        .barcode-num {
-            font-size: 9.5px;
-            letter-spacing: 0.34em;
-            color: rgba(210, 222, 224, 0.52);
-            padding-left: 0.34em;
         }
 
         /* 2. RIGHT: CYBER SAMURAI CHARACTER + EFFECTS */
@@ -345,6 +315,13 @@
             box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.9);
             opacity: 0;
             pointer-events: none;
+        }
+
+        .samurai-wrap.custom-char .visor-flare {
+            display: none;
+        }
+        .samurai-wrap.custom-char .samurai-img {
+            border-radius: 18px;
         }
 
         /* Glowing Emerald Visor Eye Flare (aligned with helmet visor) */
@@ -499,12 +476,6 @@
                 font-size: clamp(11.5px, 3.4vw, 15px);
                 min-height: 9.5em;
             }
-            .barcode-pill {
-                margin-top: 14px;
-                margin-left: 0;
-                width: 170px;
-                padding: 8px 16px 7px;
-            }
             .hero-zone {
                 right: 50%;
                 transform: translateX(52%);
@@ -530,14 +501,10 @@
         <canvas id="fx-canvas"></canvas>
 
         <div class="stage-content">
-            <!-- LEFT: CODE TYPING ANIMATION + BARCODE -->
+            <!-- LEFT: LIVE USER-DATA CODE TYPING (Java / HTML / Python / R / SQL) -->
             <section class="code-zone" id="code-zone" aria-label="Live Code Typing">
+                <div class="code-lang-badge" id="code-lang-badge">PYTHON</div>
                 <div class="code-block" id="code-block"></div>
-                <div class="barcode-pill" aria-hidden="true">
-                    <div class="barcode-bars" id="barcode-bars"></div>
-                    <div class="barcode-scan"></div>
-                    <div class="barcode-num" id="barcode-num">04272026</div>
-                </div>
             </section>
 
             <!-- RIGHT: CYBER SAMURAI + CHARACTER EFFECTS + NEON KANA -->

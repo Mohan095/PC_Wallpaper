@@ -264,6 +264,7 @@
         }
         .segmented-3 { grid-template-columns: repeat(3, 1fr); }
         .segmented-4 { grid-template-columns: repeat(4, 1fr); }
+        .segmented-5 { grid-template-columns: repeat(5, 1fr); }
         .seg-btn {
             border: none; border-radius: 7px; background: transparent;
             color: var(--muted); font-size: 11.5px; font-weight: 500;
@@ -923,9 +924,38 @@
             <div id="settings-cyber-samurai" class="tpl-settings" hidden>
                 <section class="card">
                     <div class="card-header-row">
-                        <span class="card-title">Background Light (Dark / Bright)</span>
+                        <span class="card-title">User Data &rarr; Code View</span>
                         <button type="button" class="link-btn" data-reset-tpl="cyber-samurai">Reset</button>
                     </div>
+                    <div class="segmented segmented-5">
+                        <button type="button" class="seg-btn" data-cs-lang="java">Java</button>
+                        <button type="button" class="seg-btn" data-cs-lang="html">HTML</button>
+                        <button type="button" class="seg-btn active" data-cs-lang="py">Python</button>
+                        <button type="button" class="seg-btn" data-cs-lang="r">R</button>
+                        <button type="button" class="seg-btn" data-cs-lang="sql">SQL</button>
+                    </div>
+                    <input id="cs-dev" class="text-field" type="text" placeholder="Your Name (e.g. Mohan)" value="Mohan" />
+                    <input id="cs-role" class="text-field" type="text" placeholder="Role / Title (e.g. 3D Developer)" value="3D Creative Developer" />
+                    <input id="cs-skill" class="text-field" type="text" placeholder="Skills / Tech (e.g. WebGL, Java & SQL)" value="WebGL, Java & SQL" />
+                    <input id="cs-goal" class="text-field" type="text" placeholder="Motto / Status" value="Practice makes perfect" />
+                    <div class="toggle-row">
+                        <div class="toggle-text"><span>Loop Code Typing</span><small>Continuously re-type lines automatically</small></div>
+                        <label class="switch"><input id="cs-loop" type="checkbox" checked /><span class="switch-track"></span></label>
+                    </div>
+                    <div class="slider-row"><div class="slider-head"><label>Typing Speed</label><output id="out-cs-tspeed">6</output></div><input id="cs-tspeed" type="range" min="1" max="10" step="1" value="6" /></div>
+                </section>
+
+                <section class="card" style="margin-top: 11px;">
+                    <div class="card-title">Character Image, Vertical Text &amp; Fog</div>
+                    <div class="quick-actions">
+                        <button id="btn-cs-img" class="btn btn-primary" type="button">Upload Character Image...</button>
+                        <button id="btn-cs-img-reset" class="btn" type="button">Default</button>
+                    </div>
+                    <div id="cs-img-caption" class="file-caption" hidden></div>
+
+                    <input id="cs-side-text" class="text-field" type="text" placeholder="Right Vertical Text (e.g. MOHAN | STUDIO)" value="" />
+                    <button id="btn-cs-txt" class="btn" type="button">Upload Text File (.txt) for Vertical View...</button>
+
                     <div class="segmented segmented-3">
                         <button type="button" class="seg-btn active" data-cs-bg="pulse">Pulse</button>
                         <button type="button" class="seg-btn" data-cs-bg="dark">Dark</button>
@@ -937,17 +967,7 @@
                     <div class="slider-row"><div class="slider-head"><label>BG Brightness</label><output id="out-cs-bright">100%</output></div><input id="cs-bright" type="range" min="55" max="180" step="5" value="100" /></div>
                     <div class="slider-row"><div class="slider-head"><label>Horizon Glow</label><output id="out-cs-glow">110%</output></div><input id="cs-glow" type="range" min="0" max="200" step="5" value="110" /></div>
                     <div class="slider-row"><div class="slider-head"><label>Background Fog</label><output id="out-cs-fog">85%</output></div><input id="cs-fog" type="range" min="0" max="150" step="5" value="85" /></div>
-                </section>
-
-                <section class="card" style="margin-top: 11px;">
-                    <div class="card-title">Code Typing &amp; Character FX</div>
-                    <input id="cs-dev" class="text-field" type="text" placeholder="developer_mohan" value="developer_mohan" />
-                    <div class="toggle-row">
-                        <div class="toggle-text"><span>Loop Code Typing</span><small>Continuously re-type lines automatically</small></div>
-                        <label class="switch"><input id="cs-loop" type="checkbox" checked /><span class="switch-track"></span></label>
-                    </div>
-                    <div class="slider-row"><div class="slider-head"><label>Typing Speed</label><output id="out-cs-tspeed">6</output></div><input id="cs-tspeed" type="range" min="1" max="10" step="1" value="6" /></div>
-                    <div class="slider-row"><div class="slider-head"><label>Char Glitch &amp; Visor FX</label><output id="out-cs-fx">7</output></div><input id="cs-fx" type="range" min="0" max="10" step="1" value="7" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Char Glitch FX</label><output id="out-cs-fx">7</output></div><input id="cs-fx" type="range" min="0" max="10" step="1" value="7" /></div>
                     <div class="slider-row"><div class="slider-head"><label>3D Parallax</label><output id="out-cs-par">6</output></div><input id="cs-par" type="range" min="0" max="10" step="1" value="6" /></div>
                     <div class="slider-row"><div class="slider-head"><label>Cyber Embers</label><output id="out-cs-part">7</output></div><input id="cs-part" type="range" min="0" max="10" step="1" value="7" /></div>
                 </section>
@@ -1356,6 +1376,7 @@
             // 8. Cyber Samurai settings
             const cs = state.cyberSamurai;
             if (cs) {
+                setActive("[data-cs-lang]", "data-cs-lang", cs.codeLang || "py");
                 setActive("[data-cs-bg]", "data-cs-bg", cs.bgMode || "pulse");
                 document.getElementById("cs-accent").value = cs.accentColor || "#18F28C";
                 document.getElementById("cs-bright").value = cs.brightness;
@@ -1366,7 +1387,18 @@
                 document.getElementById("cs-fog").value = fogVal;
                 document.getElementById("out-cs-fog").textContent = fogVal + "%";
                 const devEl = document.getElementById("cs-dev");
-                if (document.activeElement !== devEl) devEl.value = cs.devName || "developer_mohan";
+                const roleEl = document.getElementById("cs-role");
+                const skillEl = document.getElementById("cs-skill");
+                const goalEl = document.getElementById("cs-goal");
+                const sideEl = document.getElementById("cs-side-text");
+                if (document.activeElement !== devEl) devEl.value = cs.devName || "Mohan";
+                if (document.activeElement !== roleEl) roleEl.value = cs.userRole || "3D Creative Developer";
+                if (document.activeElement !== skillEl) skillEl.value = cs.userSkill || "WebGL, Java & SQL";
+                if (document.activeElement !== goalEl) goalEl.value = cs.userGoal || "Practice makes perfect";
+                if (document.activeElement !== sideEl) sideEl.value = cs.sideText || "";
+                const imgCap = document.getElementById("cs-img-caption");
+                if (state.samuraiImageName) { imgCap.textContent = "Character Image: " + state.samuraiImageName; imgCap.hidden = false; }
+                else imgCap.hidden = true;
                 document.getElementById("cs-loop").checked = Boolean(cs.loopTyping);
                 document.getElementById("cs-tspeed").value = cs.typingSpeed;
                 document.getElementById("out-cs-tspeed").textContent = cs.typingSpeed;
@@ -1614,12 +1646,20 @@
             bindSlider("pd-grav", "out-pd-grav", String, "portfolio-desk", (v) => ({ lanyardGravity: v }));
 
             // Cyber Samurai controls
+            document.querySelectorAll("[data-cs-lang]").forEach((b) => b.addEventListener("click", () => patchTpl("cyber-samurai", { codeLang: b.getAttribute("data-cs-lang") })));
             document.querySelectorAll("[data-cs-bg]").forEach((b) => b.addEventListener("click", () => patchTpl("cyber-samurai", { bgMode: b.getAttribute("data-cs-bg") })));
+            document.getElementById("btn-cs-img").addEventListener("click", () => { if (api()) api().pick_samurai_image().then(applyStateToUI); });
+            document.getElementById("btn-cs-img-reset").addEventListener("click", () => { if (api()) api().clear_samurai_image().then(applyStateToUI); });
+            document.getElementById("btn-cs-txt").addEventListener("click", () => { if (api()) api().pick_samurai_text().then(applyStateToUI); });
+            document.getElementById("cs-dev").addEventListener("input", (e) => patchTpl("cyber-samurai", { devName: e.target.value }));
+            document.getElementById("cs-role").addEventListener("input", (e) => patchTpl("cyber-samurai", { userRole: e.target.value }));
+            document.getElementById("cs-skill").addEventListener("input", (e) => patchTpl("cyber-samurai", { userSkill: e.target.value }));
+            document.getElementById("cs-goal").addEventListener("input", (e) => patchTpl("cyber-samurai", { userGoal: e.target.value }));
+            document.getElementById("cs-side-text").addEventListener("input", (e) => patchTpl("cyber-samurai", { sideText: e.target.value }));
             document.getElementById("cs-accent").addEventListener("input", (e) => patchTpl("cyber-samurai", { accentColor: e.target.value }));
             bindSlider("cs-bright", "out-cs-bright", (v) => v + "%", "cyber-samurai", (v) => ({ brightness: v }));
             bindSlider("cs-glow", "out-cs-glow", (v) => v + "%", "cyber-samurai", (v) => ({ glow: v }));
             bindSlider("cs-fog", "out-cs-fog", (v) => v + "%", "cyber-samurai", (v) => ({ fog: v }));
-            document.getElementById("cs-dev").addEventListener("input", (e) => patchTpl("cyber-samurai", { devName: e.target.value }));
             document.getElementById("cs-loop").addEventListener("change", (e) => patchTpl("cyber-samurai", { loopTyping: e.target.checked }));
             bindSlider("cs-tspeed", "out-cs-tspeed", String, "cyber-samurai", (v) => ({ typingSpeed: v }));
             bindSlider("cs-fx", "out-cs-fx", String, "cyber-samurai", (v) => ({ charEffect: v }));

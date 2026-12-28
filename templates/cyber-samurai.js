@@ -9,13 +9,21 @@
      *  - Dynamic Background Lighting: Dark, Bright, and Pulse (Dark <-> Bright)
      * ------------------------------------------------------------------ */
 
+    const DEFAULT_SAMURAI_SRC = "../assets/samurai/samurai.png";
+
     const DEFAULT_CONFIG = {
         bgMode: "pulse",       // "dark" | "bright" | "pulse"
         brightness: 100,       // 50..180 %
         glow: 110,             // 0..200 %
         fog: 85,               // 0..150 % volumetric background fog
         accentColor: "#18F28C",
-        devName: "developer_mohan",
+        codeLang: "py",        // "java" | "html" | "py" | "r" | "sql"
+        devName: "Mohan",
+        userRole: "3D Creative Developer",
+        userSkill: "WebGL, Java & SQL",
+        userGoal: "Practice makes perfect",
+        sideText: "",          // Custom vertical neon text (empty = Japanese katakana)
+        characterImage: "",    // Custom uploaded character image URL/DataURL (empty = default Cyber Samurai)
         typingSpeed: 6,        // 1..10
         loopTyping: true,
         charEffect: 7,         // 0..10 (glitch, visor flare, kana energy)
@@ -30,9 +38,11 @@
     const brightWashEl = document.getElementById("bright-wash");
     const horizonGlowEl = document.getElementById("horizon-glow");
     const codeZoneEl = document.getElementById("code-zone");
+    const codeLangBadgeEl = document.getElementById("code-lang-badge");
     const codeBlockEl = document.getElementById("code-block");
     const miniCodeEl = document.getElementById("mini-code");
     const heroZoneEl = document.getElementById("hero-zone");
+    const samuraiWrapEl = document.getElementById("samurai-wrap");
     const samuraiImgEl = document.getElementById("samurai-img");
     const glitchCyanEl = document.getElementById("glitch-cyan");
     const glitchRedEl = document.getElementById("glitch-red");
@@ -40,7 +50,6 @@
     const armorScanEl = document.getElementById("armor-scan");
     const kanaLeftEl = document.getElementById("kana-left");
     const kanaRightEl = document.getElementById("kana-right");
-    const barcodeBarsEl = document.getElementById("barcode-bars");
     const fogBackCanvas = document.getElementById("fog-back-canvas");
     const fogBackCtx = fogBackCanvas ? fogBackCanvas.getContext("2d") : null;
     const fogFrontCanvas = document.getElementById("fog-front-canvas");
@@ -74,16 +83,28 @@
         document.documentElement.style.setProperty("--accent", cfg.accentColor || "#18F28C");
         document.documentElement.style.setProperty("--accent-rgb", `${r}, ${g}, ${b}`);
         sceneEl.classList.toggle("bg-bright", cfg.bgMode === "bright");
+
+        // Custom character image (Yellow mark) or default Cyber Samurai
+        const customSrc = (cfg.characterImage || "").trim();
+        const imgSrc = customSrc || DEFAULT_SAMURAI_SRC;
+        if (samuraiImgEl.getAttribute("src") !== imgSrc) {
+            samuraiImgEl.src = imgSrc;
+            glitchCyanEl.src = imgSrc;
+            glitchRedEl.src = imgSrc;
+        }
+        if (samuraiWrapEl) {
+            samuraiWrapEl.classList.toggle("custom-char", Boolean(customSrc));
+        }
     }
 
-    // ── Barcode generator ──────────────────────────────────────────────
-    const BAR_WEIGHTS = [2, 1, 3, 1, 1, 2, 3, 1, 2, 1, 1, 3, 2, 1, 2, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 2];
-    barcodeBarsEl.innerHTML = BAR_WEIGHTS.map((w) => `<span style="flex:${w}"></span>`).join("");
-
-    // ── Vertical Japanese Katakana Cyber Columns ───────────────────────
+    // ── Vertical Neon Columns (Blue mark: User Custom Text or Katakana) ─
     const KANA_LEFT_BASE = ["刀", "巳", "メ", "巳", "レ", "ロ", "巳", "ト"];
     const KANA_RIGHT_BASE = ["与", "人", "爪", "ロ", "ト", "人", "i"];
     const KANA_POOL = "与人爪ロト刀巳メレアイウエオカキクケコサシスセソタチツテトナニヌネノ01";
+
+    let kanaLeftNodes = [];
+    let kanaRightNodes = [];
+    let activeFlickerPool = KANA_POOL;
 
     function buildKanaCol(container, chars) {
         container.innerHTML = "";
@@ -96,49 +117,238 @@
             return sp;
         });
     }
-    const kanaLeftNodes = buildKanaCol(kanaLeftEl, KANA_LEFT_BASE);
-    const kanaRightNodes = buildKanaCol(kanaRightEl, KANA_RIGHT_BASE);
 
-    // ── Syntax-Highlighted Code Typing Engine ──────────────────────────
+    function splitSideText(raw) {
+        const clean = String(raw || "").trim();
+        if (!clean) {
+            activeFlickerPool = KANA_POOL;
+            return [KANA_LEFT_BASE, KANA_RIGHT_BASE];
+        }
+        // Split by newline, "|", or whitespace into two vertical glowing columns
+        let parts = clean.split(/[\r\n|]+/).map((s) => s.trim()).filter(Boolean);
+        if (parts.length === 1) {
+            const words = parts[0].split(/\s+/).filter(Boolean);
+            if (words.length >= 2) {
+                const mid = Math.ceil(words.length / 2);
+                parts = [words.slice(0, mid).join(" "), words.slice(mid).join(" ")];
+            } else {
+                const chars = Array.from(words[0].toUpperCase());
+                if (chars.length <= 8) {
+                    parts = [chars.join(""), ""];
+                } else {
+                    const half = Math.ceil(chars.length / 2);
+                    parts = [chars.slice(0, half).join(""), chars.slice(half).join("")];
+                }
+            }
+        }
+        const leftChars = Array.from((parts[0] || "").replace(/\s+/g, "·").toUpperCase()).slice(0, 14);
+        const rightChars = Array.from((parts.slice(1).join(" ") || "").replace(/\s+/g, "·").toUpperCase()).slice(0, 14);
+        const pool = Array.from(clean.replace(/\s+/g, "").toUpperCase()).join("");
+        activeFlickerPool = pool.length >= 3 ? pool : "ABCDEFGHIJKLMNOPQRSTUVWXYZ01";
+        return [leftChars, rightChars];
+    }
+
+    function rebuildSideColumns() {
+        const [leftChars, rightChars] = splitSideText(cfg.sideText);
+        kanaLeftNodes = buildKanaCol(kanaLeftEl, leftChars);
+        kanaRightNodes = buildKanaCol(kanaRightEl, rightChars);
+        kanaRightEl.style.display = rightChars.length ? "" : "none";
+    }
+    rebuildSideColumns();
+
+    // ── Syntax-Highlighted User-Data Code Engine (Java / HTML / Python / R / SQL) ─
     const SCRAMBLE = "abcdefghijklmnopqrstuvwxyz0123456789_=().<>#";
+    const LANG_LABELS = {
+        py: "PYTHON · main.py",
+        java: "JAVA · Profile.java",
+        html: "HTML5 · index.html",
+        r: "R · profile.R",
+        sql: "SQL · query.sql",
+    };
+
+    function sanitizeIdent(str, fallback) {
+        const id = String(str || "").replace(/[^a-zA-Z0-9_]/g, "");
+        return id ? (/^[0-9]/.test(id) ? "_" + id : id) : fallback;
+    }
 
     function buildCodeLines() {
-        const dev = (cfg.devName || "developer_mohan").trim() || "developer_mohan";
+        const lang = (cfg.codeLang || "py").toLowerCase();
+        const name = (cfg.devName || "Mohan").trim() || "Mohan";
+        const role = (cfg.userRole || "3D Creative Developer").trim() || "3D Creative Developer";
+        const skill = (cfg.userSkill || "WebGL, Java & SQL").trim() || "WebGL, Java & SQL";
+        const goal = (cfg.userGoal || "Practice makes perfect").trim() || "Practice makes perfect";
+        const clsName = sanitizeIdent(name, "Developer");
+
+        if (codeLangBadgeEl) {
+            codeLangBadgeEl.textContent = LANG_LABELS[lang] || LANG_LABELS.py;
+        }
+
+        if (lang === "java") {
+            return [
+                [
+                    { t: "public class ", c: "tok-violet" },
+                    { t: clsName, c: "tok-gold" },
+                    { t: " {", c: "tok-muted" },
+                ],
+                [
+                    { t: "    String ", c: "tok-cyan" },
+                    { t: "name ", c: "tok-muted" },
+                    { t: "= ", c: "tok-muted" },
+                    { t: `"${name}"`, c: "tok-green" },
+                    { t: ";", c: "tok-muted" },
+                ],
+                [
+                    { t: "    String ", c: "tok-cyan" },
+                    { t: "role ", c: "tok-muted" },
+                    { t: "= ", c: "tok-muted" },
+                    { t: `"${role}"`, c: "tok-gold" },
+                    { t: ";", c: "tok-muted" },
+                ],
+                [
+                    { t: "    String ", c: "tok-cyan" },
+                    { t: "skills ", c: "tok-muted" },
+                    { t: "= ", c: "tok-muted" },
+                    { t: `"${skill}"`, c: "tok-red" },
+                    { t: ";", c: "tok-muted" },
+                ],
+                [
+                    { t: "    // ", c: "tok-muted" },
+                    { t: goal, c: "tok-blue" },
+                    { t: " = (done)", c: "tok-green" },
+                ],
+                [
+                    { t: "}", c: "tok-muted" },
+                ],
+            ];
+        }
+
+        if (lang === "html") {
+            return [
+                [
+                    { t: "<section ", c: "tok-red" },
+                    { t: "class=", c: "tok-gold" },
+                    { t: `"developer"`, c: "tok-green" },
+                    { t: ">", c: "tok-red" },
+                ],
+                [
+                    { t: "  <h1>", c: "tok-cyan" },
+                    { t: name, c: "tok-gold" },
+                    { t: "</h1>", c: "tok-cyan" },
+                ],
+                [
+                    { t: "  <p ", c: "tok-cyan" },
+                    { t: "role=", c: "tok-violet" },
+                    { t: `"${role}"`, c: "tok-green" },
+                    { t: " />", c: "tok-cyan" },
+                ],
+                [
+                    { t: "  <skills>", c: "tok-violet" },
+                    { t: skill, c: "tok-blue" },
+                    { t: "</skills>", c: "tok-violet" },
+                ],
+                [
+                    { t: "  <!-- ", c: "tok-muted" },
+                    { t: `${goal} (done)`, c: "tok-gold" },
+                    { t: " -->", c: "tok-muted" },
+                ],
+                [
+                    { t: "</section>", c: "tok-red" },
+                ],
+            ];
+        }
+
+        if (lang === "r") {
+            return [
+                [
+                    { t: "profile ", c: "tok-gold" },
+                    { t: "<- ", c: "tok-red" },
+                    { t: "data.frame", c: "tok-cyan" },
+                    { t: "(", c: "tok-muted" },
+                ],
+                [
+                    { t: "  name   = ", c: "tok-muted" },
+                    { t: `"${name}"`, c: "tok-green" },
+                    { t: ",", c: "tok-muted" },
+                ],
+                [
+                    { t: "  role   = ", c: "tok-muted" },
+                    { t: `"${role}"`, c: "tok-gold" },
+                    { t: ",", c: "tok-muted" },
+                ],
+                [
+                    { t: "  skills = ", c: "tok-muted" },
+                    { t: `"${skill}"`, c: "tok-violet" },
+                    { t: ",", c: "tok-muted" },
+                ],
+                [
+                    { t: "  motto  = ", c: "tok-muted" },
+                    { t: `"${goal}"`, c: "tok-blue" },
+                ],
+                [
+                    { t: ") ", c: "tok-muted" },
+                    { t: "# status: (done)", c: "tok-green" },
+                ],
+            ];
+        }
+
+        if (lang === "sql") {
+            return [
+                [
+                    { t: "SELECT ", c: "tok-violet" },
+                    { t: "name, role, skills", c: "tok-cyan" },
+                ],
+                [
+                    { t: "FROM ", c: "tok-violet" },
+                    { t: "developers", c: "tok-gold" },
+                ],
+                [
+                    { t: "WHERE ", c: "tok-violet" },
+                    { t: "name = ", c: "tok-muted" },
+                    { t: `'${name}'`, c: "tok-green" },
+                ],
+                [
+                    { t: "  AND ", c: "tok-red" },
+                    { t: "role = ", c: "tok-muted" },
+                    { t: `'${role}'`, c: "tok-gold" },
+                ],
+                [
+                    { t: "  AND ", c: "tok-red" },
+                    { t: "skills = ", c: "tok-muted" },
+                    { t: `'${skill}'`, c: "tok-blue" },
+                    { t: ";", c: "tok-muted" },
+                ],
+                [
+                    { t: "-- ", c: "tok-muted" },
+                    { t: `${goal} (done)`, c: "tok-green" },
+                ],
+            ];
+        }
+
+        // Default: Python (py)
         return [
             [
-                { t: "score. ", c: "tok-muted" },
-                { t: "user inspiration", c: "tok-gold" },
-                { t: " = ", c: "tok-muted" },
-                { t: "(done)", c: "tok-blue" },
+                { t: "class ", c: "tok-violet" },
+                { t: clsName, c: "tok-gold" },
+                { t: ":", c: "tok-muted" },
             ],
             [
-                { t: "   score. ", c: "tok-muted" },
-                { t: "designer", c: "tok-cyan" },
+                { t: "    name   = ", c: "tok-muted" },
+                { t: `"${name}"`, c: "tok-green" },
             ],
             [
-                { t: "          ", c: "tok-muted" },
-                { t: dev, c: "tok-cyan" },
-                { t: " = ", c: "tok-muted" },
-                { t: "(done)", c: "tok-gold" },
+                { t: "    role   = ", c: "tok-muted" },
+                { t: `"${role}"`, c: "tok-cyan" },
             ],
             [
-                { t: "    score. ", c: "tok-muted" },
-                { t: "your experience", c: "tok-red" },
+                { t: "    skills = ", c: "tok-muted" },
+                { t: `"${skill}"`, c: "tok-red" },
             ],
             [
-                { t: "           ", c: "tok-muted" },
-                { t: "makes perfect", c: "tok-red" },
-                { t: " = ", c: "tok-muted" },
-                { t: "(done)", c: "tok-green" },
+                { t: "    motto  = ", c: "tok-muted" },
+                { t: `"${goal}"`, c: "tok-violet" },
             ],
             [
-                { t: "     score. ", c: "tok-muted" },
-                { t: "everything comes", c: "tok-violet" },
-            ],
-            [
-                { t: "            ", c: "tok-muted" },
-                { t: "down to practice", c: "tok-violet" },
-                { t: " = ", c: "tok-muted" },
+                { t: "    status = ", c: "tok-muted" },
                 { t: "(done)", c: "tok-gold" },
             ],
         ];
@@ -460,16 +670,16 @@
             armorScanEl.style.opacity = "0";
         }
 
-        // Katakana cascading neon wave + random glyph flicker
-        const waveL = (elapsed * 3.4) % (kanaLeftNodes.length + 3);
-        const waveR = (elapsed * 2.9 + 2.4) % (kanaRightNodes.length + 3);
+        // Vertical glowing text cascading neon wave + random glyph flicker
+        const waveL = (elapsed * 3.4) % (Math.max(1, kanaLeftNodes.length) + 3);
+        const waveR = (elapsed * 2.9 + 2.4) % (Math.max(1, kanaRightNodes.length) + 3);
         kanaLeftNodes.forEach((node, idx) => {
             const dist = Math.abs(idx - waveL);
             const hot = fxK > 0.1 && dist < 0.85;
             node.classList.toggle("hot", hot);
             node.style.opacity = `${(0.45 + 0.55 * Math.max(0, 1 - dist * 0.45)).toFixed(2)}`;
             if (fxK > 0.25 && Math.random() < 0.012 * fxK) {
-                node.textContent = KANA_POOL[Math.floor(Math.random() * KANA_POOL.length)];
+                node.textContent = activeFlickerPool[Math.floor(Math.random() * activeFlickerPool.length)];
                 setTimeout(() => { node.textContent = node.dataset.base; }, 160);
             }
         });
@@ -479,7 +689,7 @@
             node.classList.toggle("hot", hot);
             node.style.opacity = `${(0.45 + 0.55 * Math.max(0, 1 - dist * 0.45)).toFixed(2)}`;
             if (fxK > 0.25 && Math.random() < 0.012 * fxK) {
-                node.textContent = KANA_POOL[Math.floor(Math.random() * KANA_POOL.length)];
+                node.textContent = activeFlickerPool[Math.floor(Math.random() * activeFlickerPool.length)];
                 setTimeout(() => { node.textContent = node.dataset.base; }, 160);
             }
         });
@@ -558,10 +768,19 @@
     // ── Public WallpaperAPI / PlushAPI ─────────────────────────────────
     const api = {
         setConfig(patch) {
-            const prevDev = cfg.devName;
+            const prevLang = cfg.codeLang;
+            const prevData = `${cfg.devName}|${cfg.userRole}|${cfg.userSkill}|${cfg.userGoal}`;
+            const prevSide = cfg.sideText;
             deepMerge(cfg, patch);
             applyVisualVars();
-            if (cfg.devName !== prevDev) {
+            if (cfg.sideText !== prevSide) {
+                rebuildSideColumns();
+            }
+            const nextData = `${cfg.devName}|${cfg.userRole}|${cfg.userSkill}|${cfg.userGoal}`;
+            if (cfg.codeLang !== prevLang) {
+                resetTyping();
+                triggerGlitchBurst();
+            } else if (nextData !== prevData) {
                 recalcLines();
                 renderTypedCode(Math.min(typedChars, totalChars), false);
             }

@@ -327,6 +327,18 @@
         }
         .seg-row.seg-2 { grid-template-columns: repeat(2, 1fr); }
         .seg-row.seg-4 { grid-template-columns: repeat(4, 1fr); }
+        .seg-row.seg-5 { grid-template-columns: repeat(5, 1fr); }
+        .m-input {
+            width: 100%;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            font-size: 12.5px;
+            outline: none;
+        }
         .seg-btn {
             border: none;
             border-radius: 8px;
@@ -690,6 +702,21 @@
 
                 <!-- Cyber Samurai -->
                 <div class="ctrl-group" id="ctrl-cyber-samurai" hidden>
+                    <label class="action-btn primary" for="m-cs-img-input">Upload Character Image...</label>
+                    <input id="m-cs-img-input" type="file" accept="image/*" hidden />
+                    <div class="seg-row seg-5">
+                        <button type="button" class="seg-btn" data-m-cs-lang="java">Java</button>
+                        <button type="button" class="seg-btn" data-m-cs-lang="html">HTML</button>
+                        <button type="button" class="seg-btn active" data-m-cs-lang="py">Py</button>
+                        <button type="button" class="seg-btn" data-m-cs-lang="r">R</button>
+                        <button type="button" class="seg-btn" data-m-cs-lang="sql">SQL</button>
+                    </div>
+                    <input id="m-cs-name" class="m-input" type="text" placeholder="Your Name" value="Mohan" />
+                    <input id="m-cs-role" class="m-input" type="text" placeholder="Role / Title" value="3D Creative Developer" />
+                    <input id="m-cs-skill" class="m-input" type="text" placeholder="Skills / Tech" value="WebGL, Java & SQL" />
+                    <input id="m-cs-side" class="m-input" type="text" placeholder="Vertical Neon Text (e.g. MOHAN | STUDIO)" value="" />
+                    <label class="action-btn" for="m-cs-txt-input">Upload Text File (.txt)...</label>
+                    <input id="m-cs-txt-input" type="file" accept=".txt,text/plain" hidden />
                     <div class="seg-row">
                         <button type="button" class="seg-btn active" data-m-cs-bg="pulse">Pulse</button>
                         <button type="button" class="seg-btn" data-m-cs-bg="dark">Dark</button>
@@ -1054,6 +1081,34 @@
         document.getElementById("m-pd-acc").addEventListener("input", (e) => pushConfig({ accentColor: e.target.value }));
 
         // Cyber Samurai bindings
+        document.getElementById("m-cs-img-input").addEventListener("change", (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => pushConfig({ characterImage: String(r.result || "") });
+            r.readAsDataURL(f);
+        });
+        document.getElementById("m-cs-txt-input").addEventListener("change", (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => {
+                const txt = String(r.result || "").trim().slice(0, 200);
+                document.getElementById("m-cs-side").value = txt;
+                pushConfig({ sideText: txt });
+            };
+            r.readAsText(f);
+        });
+        document.querySelectorAll("[data-m-cs-lang]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-m-cs-lang]").forEach((x) => x.classList.toggle("active", x === b));
+                pushConfig({ codeLang: b.getAttribute("data-m-cs-lang") });
+            });
+        });
+        document.getElementById("m-cs-name").addEventListener("input", (e) => pushConfig({ devName: e.target.value }));
+        document.getElementById("m-cs-role").addEventListener("input", (e) => pushConfig({ userRole: e.target.value }));
+        document.getElementById("m-cs-skill").addEventListener("input", (e) => pushConfig({ userSkill: e.target.value }));
+        document.getElementById("m-cs-side").addEventListener("input", (e) => pushConfig({ sideText: e.target.value }));
         document.querySelectorAll("[data-m-cs-bg]").forEach((b) => {
             b.addEventListener("click", () => {
                 document.querySelectorAll("[data-m-cs-bg]").forEach((x) => x.classList.toggle("active", x === b));

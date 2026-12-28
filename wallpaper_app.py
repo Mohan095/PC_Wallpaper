@@ -87,6 +87,7 @@ DEFAULT_STATE = {
     "customImagePath": "",
     "portfolioAvatarPath": "",
     "portfolioBadgePath": "",
+    "samuraiImagePath": "",
     "plush": {
         "coverage": "full",
         "preset": "brand",
@@ -194,7 +195,13 @@ DEFAULT_STATE = {
         "glow": 110,
         "fog": 85,
         "accentColor": "#18F28C",
-        "devName": "developer_mohan",
+        "codeLang": "py",
+        "devName": "Mohan",
+        "userRole": "3D Creative Developer",
+        "userSkill": "WebGL, Java & SQL",
+        "userGoal": "Practice makes perfect",
+        "sideText": "",
+        "characterImage": "",
         "typingSpeed": 6,
         "loopTyping": True,
         "charEffect": 7,
@@ -1058,6 +1065,15 @@ class StudioBridge:
     def pick_portfolio_image(self, slot: str) -> dict:
         return self._ctrl.pick_portfolio_image(slot)
 
+    def pick_samurai_image(self) -> dict:
+        return self._ctrl.pick_samurai_image()
+
+    def clear_samurai_image(self) -> dict:
+        return self._ctrl.clear_samurai_image()
+
+    def pick_samurai_text(self) -> dict:
+        return self._ctrl.pick_samurai_text()
+
     def toggle_pause(self) -> dict:
         return self._ctrl.toggle_pause()
 
@@ -1123,6 +1139,13 @@ class PlushWallpaperController:
         else:
             self.state["portfolioDesk"]["badgeImage"] = ""
 
+        # Restore Cyber Samurai uploaded character photo across restarts.
+        sam_path = self.state.get("samuraiImagePath", "")
+        if sam_path and os.path.isfile(sam_path):
+            self.state["cyberSamurai"]["characterImage"] = self.server.set_slot_image("samurai", sam_path)
+        else:
+            self.state["cyberSamurai"]["characterImage"] = ""
+
     def public_state(self) -> dict:
         custom_path = self.state.get("customImagePath", "")
         return {
@@ -1137,6 +1160,7 @@ class PlushWallpaperController:
             "customImageName": os.path.basename(custom_path) if custom_path else "",
             "portfolioAvatarName": os.path.basename(self.state.get("portfolioAvatarPath", "")) if self.state.get("portfolioAvatarPath") else "",
             "portfolioBadgeName": os.path.basename(self.state.get("portfolioBadgePath", "")) if self.state.get("portfolioBadgePath") else "",
+            "samuraiImageName": os.path.basename(self.state.get("samuraiImagePath", "")) if self.state.get("samuraiImagePath") else "",
             "plush": self.state["plush"],
             "sunsetMeadow": self.state["sunsetMeadow"],
             "rainPuddle": self.state["rainPuddle"],
@@ -1244,6 +1268,8 @@ class PlushWallpaperController:
             elif template_id == "portfolio-desk":
                 self.state["portfolioAvatarPath"] = ""
                 self.state["portfolioBadgePath"] = ""
+            elif template_id == "cyber-samurai":
+                self.state["samuraiImagePath"] = ""
             save_settings(self.state)
             if self.state.get("activeTemplate") == template_id:
                 self.push_active_config()
@@ -1303,6 +1329,56 @@ class PlushWallpaperController:
                 save_settings(self.state)
                 if self.state.get("activeTemplate") == "portfolio-desk":
                     self.push_active_config()
+        return self.public_state()
+
+    def pick_samurai_image(self) -> dict:
+        if not self.studio_win:
+            return self.public_state()
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        result = self.studio_win.create_file_dialog(
+            dialog_type,
+            allow_multiple=False,
+            file_types=("Image Files (*.png;*.jpg;*.jpeg;*.webp;*.svg;*.bmp;*.gif)", "All Files (*.*)"),
+        )
+        if result and len(result) > 0:
+            chosen = result[0]
+            if os.path.isfile(chosen):
+                url = self.server.set_slot_image("samurai", chosen)
+                self.state["samuraiImagePath"] = chosen
+                self.state["cyberSamurai"]["characterImage"] = url
+                save_settings(self.state)
+                if self.state.get("activeTemplate") == "cyber-samurai":
+                    self.push_active_config()
+        return self.public_state()
+
+    def clear_samurai_image(self) -> dict:
+        self.state["samuraiImagePath"] = ""
+        self.state["cyberSamurai"]["characterImage"] = ""
+        save_settings(self.state)
+        if self.state.get("activeTemplate") == "cyber-samurai":
+            self.push_active_config()
+        return self.public_state()
+
+    def pick_samurai_text(self) -> dict:
+        if not self.studio_win:
+            return self.public_state()
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        result = self.studio_win.create_file_dialog(
+            dialog_type,
+            allow_multiple=False,
+            file_types=("Text Files (*.txt;*.md;*.log)", "All Files (*.*)"),
+        )
+        if result and len(result) > 0:
+            chosen = result[0]
+            if os.path.isfile(chosen):
+                try:
+                    raw = Path(chosen).read_text(encoding="utf-8", errors="ignore").strip()[:200]
+                    self.state["cyberSamurai"]["sideText"] = raw
+                    save_settings(self.state)
+                    if self.state.get("activeTemplate") == "cyber-samurai":
+                        self.push_active_config()
+                except Exception:
+                    pass
         return self.public_state()
 
     def toggle_pause(self) -> dict:

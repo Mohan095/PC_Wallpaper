@@ -611,6 +611,63 @@
                         <button type="button" class="tpl-apply">Apply</button>
                     </div>
                 </article>
+
+                <article class="tpl-card" data-template="lifelike-meadow">
+                    <div class="tpl-thumb">
+                        <img src="assets/previews/lifelike-meadow.png" alt="Lifelike Meadow preview" loading="eager" />
+                        <span class="tpl-badge">Photo 3D</span>
+                    </div>
+                    <div class="tpl-info">
+                        <div class="tpl-meta">
+                            <span class="tpl-name">Lifelike Meadow</span>
+                            <span class="tpl-desc">Photographic summer glade with 190k grass blades, wildflowers, mossy trees, fluttering butterflies &amp; sun rays.</span>
+                            <div class="tpl-tags">
+                                <span class="tpl-tag">Three.js</span>
+                                <span class="tpl-tag">Butterflies</span>
+                                <span class="tpl-tag">Sun Rays</span>
+                            </div>
+                        </div>
+                        <button type="button" class="tpl-apply">Apply</button>
+                    </div>
+                </article>
+
+                <article class="tpl-card" data-template="moonlit-petals">
+                    <div class="tpl-thumb">
+                        <img src="assets/previews/moonlit-petals.png" alt="Moonlit Petals preview" loading="eager" />
+                        <span class="tpl-badge">Nocturnal</span>
+                    </div>
+                    <div class="tpl-info">
+                        <div class="tpl-meta">
+                            <span class="tpl-name">Moonlit Petals</span>
+                            <span class="tpl-desc">Backlit midnight cherry blossom canopy with swaying branches, 3D falling petals, bokeh flashes &amp; hover ripple.</span>
+                            <div class="tpl-tags">
+                                <span class="tpl-tag">Cherry Blossom</span>
+                                <span class="tpl-tag">Bokeh</span>
+                                <span class="tpl-tag">Hover Warp</span>
+                            </div>
+                        </div>
+                        <button type="button" class="tpl-apply">Apply</button>
+                    </div>
+                </article>
+
+                <article class="tpl-card" data-template="clay-robot">
+                    <div class="tpl-thumb">
+                        <img src="assets/previews/clay-robot.png" alt="Clay Robot preview" loading="eager" />
+                        <span class="tpl-badge">Raymarch 3D</span>
+                    </div>
+                    <div class="tpl-info">
+                        <div class="tpl-meta">
+                            <span class="tpl-name">Clay Robot</span>
+                            <span class="tpl-desc">Interactive raymarched peach-clay studio robot that tracks your cursor, walks across the floor, waves &amp; hops on tap.</span>
+                            <div class="tpl-tags">
+                                <span class="tpl-tag">WebGL 2 SDF</span>
+                                <span class="tpl-tag">Walk &amp; Wave</span>
+                                <span class="tpl-tag">Tap Hop</span>
+                            </div>
+                        </div>
+                        <button type="button" class="tpl-apply">Apply</button>
+                    </div>
+                </article>
             </div>
         </section>
 
@@ -929,6 +986,112 @@
                     <div class="slider-row"><div class="slider-head"><label>Cyber Embers</label><output id="out-cs-part">7</output></div><input id="cs-part" type="range" min="0" max="10" step="1" value="7" /></div>
                 </section>
             </div>
+
+            <!-- 2I: LIFELIKE MEADOW SETTINGS -->
+            <div id="settings-lifelike-meadow" class="tpl-settings" hidden>
+                <section class="card">
+                    <div class="card-header-row">
+                        <span class="card-title">Sky, Grass &amp; Wildflowers</span>
+                        <button type="button" class="link-btn" data-reset-tpl="lifelike-meadow">Reset</button>
+                    </div>
+                    <div class="segmented segmented-4">
+                        <button type="button" class="seg-btn active" data-lm-sky="day">Day</button>
+                        <button type="button" class="seg-btn" data-lm-sky="golden">Golden</button>
+                        <button type="button" class="seg-btn" data-lm-sky="mist">Mist</button>
+                        <button type="button" class="seg-btn" data-lm-sky="dusk">Dusk</button>
+                    </div>
+                    <div class="segmented segmented-4">
+                        <button type="button" class="seg-btn active" data-lm-grass="spring">Spring</button>
+                        <button type="button" class="seg-btn" data-lm-grass="summer">Summer</button>
+                        <button type="button" class="seg-btn" data-lm-grass="lush">Lush</button>
+                        <button type="button" class="seg-btn" data-lm-grass="late">Late</button>
+                    </div>
+                    <div class="segmented segmented-4">
+                        <button type="button" class="seg-btn" data-lm-flowers="wild">Wild</button>
+                        <button type="button" class="seg-btn active" data-lm-flowers="blush">Blush</button>
+                        <button type="button" class="seg-btn" data-lm-flowers="sunset">Sunset</button>
+                        <button type="button" class="seg-btn" data-lm-flowers="snow">Snow</button>
+                    </div>
+                    <div class="slider-row"><div class="slider-head"><label>Grass Density</label><output id="out-lm-grass">7</output></div><input id="lm-grass" type="range" min="1" max="10" step="0.5" value="7" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Flowers</label><output id="out-lm-flowers">6</output></div><input id="lm-flowers" type="range" min="0" max="10" step="0.5" value="6" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Trees</label><output id="out-lm-trees">6</output></div><input id="lm-trees" type="range" min="0" max="10" step="0.5" value="6" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Butterflies</label><output id="out-lm-bfly">5</output></div><input id="lm-bfly" type="range" min="0" max="10" step="0.5" value="5" /></div>
+                </section>
+
+                <section class="card" style="margin-top: 11px;">
+                    <div class="card-title">Optics &amp; Wind</div>
+                    <div class="slider-row"><div class="slider-head"><label>Depth of Field</label><output id="out-lm-focus">5</output></div><input id="lm-focus" type="range" min="0" max="10" step="0.5" value="5" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Bloom Glow</label><output id="out-lm-glow">4</output></div><input id="lm-glow" type="range" min="0" max="10" step="0.5" value="4" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Sun Rays</label><output id="out-lm-rays">4</output></div><input id="lm-rays" type="range" min="0" max="10" step="0.5" value="4" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Wind Strength</label><output id="out-lm-wind">5</output></div><input id="lm-wind" type="range" min="0" max="10" step="0.5" value="5" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Cursor Brush</label><output id="out-lm-brush">5</output></div><input id="lm-brush" type="range" min="0" max="10" step="0.5" value="5" /></div>
+                </section>
+            </div>
+
+            <!-- 2J: MOONLIT PETALS SETTINGS -->
+            <div id="settings-moonlit-petals" class="tpl-settings" hidden>
+                <section class="card">
+                    <div class="card-header-row">
+                        <span class="card-title">Blossom Canopy &amp; Night Sky</span>
+                        <button type="button" class="link-btn" data-reset-tpl="moonlit-petals">Reset</button>
+                    </div>
+                    <div class="color-row">
+                        <label class="color-field"><span>Blossoms</span><input id="mp-blossom" type="color" value="#D3565D" /></label>
+                        <label class="color-field"><span>Night BG</span><input id="mp-bg" type="color" value="#000000" /></label>
+                    </div>
+                    <div class="segmented">
+                        <button type="button" class="seg-btn active" data-mp-dir="left">Drift Left</button>
+                        <button type="button" class="seg-btn" data-mp-dir="right">Drift Right</button>
+                    </div>
+                    <div class="slider-row"><div class="slider-head"><label>Falling Petals</label><output id="out-mp-petals">300</output></div><input id="mp-petals" type="range" min="0" max="700" step="10" value="300" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Wind Sway</label><output id="out-mp-wind">62</output></div><input id="mp-wind" type="range" min="0" max="100" step="1" value="62" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Motion Speed</label><output id="out-mp-speed">34</output></div><input id="mp-speed" type="range" min="0" max="100" step="1" value="34" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Canopy Scale</label><output id="out-mp-scale">64%</output></div><input id="mp-scale" type="range" min="35" max="110" step="1" value="64" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Moonlight Glow</label><output id="out-mp-glow">50</output></div><input id="mp-glow" type="range" min="0" max="100" step="1" value="50" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Hover Warp</label><output id="out-mp-hover">50</output></div><input id="mp-hover" type="range" min="0" max="100" step="1" value="50" /></div>
+                </section>
+            </div>
+
+            <!-- 2K: CLAY ROBOT SETTINGS -->
+            <div id="settings-clay-robot" class="tpl-settings" hidden>
+                <section class="card">
+                    <div class="card-header-row">
+                        <span class="card-title">Robot &amp; Studio Palette</span>
+                        <button type="button" class="link-btn" data-reset-tpl="clay-robot">Reset</button>
+                    </div>
+                    <div class="color-row color-row-3">
+                        <label class="color-field"><span>Clay</span><input id="cr-clay" type="color" value="#FFC2A1" /></label>
+                        <label class="color-field"><span>Visor</span><input id="cr-visor" type="color" value="#2E3747" /></label>
+                        <label class="color-field"><span>Eyes</span><input id="cr-eyes" type="color" value="#C4F7EC" /></label>
+                    </div>
+                    <div class="color-row color-row-3">
+                        <label class="color-field"><span>Wall Top</span><input id="cr-bg-top" type="color" value="#909EA9" /></label>
+                        <label class="color-field"><span>Floor</span><input id="cr-bg-bot" type="color" value="#CCD0D3" /></label>
+                        <label class="color-field"><span>Shadow</span><input id="cr-shadow" type="color" value="#2E4D6A" /></label>
+                    </div>
+                    <div class="slider-row"><div class="slider-head"><label>Robot Scale</label><output id="out-cr-scale">100%</output></div><input id="cr-scale" type="range" min="55" max="150" step="5" value="100" /></div>
+                </section>
+
+                <section class="card" style="margin-top: 11px;">
+                    <div class="card-title">Personality &amp; Motion</div>
+                    <div class="toggle-row">
+                        <div class="toggle-text"><span>Walk to Cursor</span><small>Waddles along the floor to stand under pointer</small></div>
+                        <label class="switch"><input id="cr-walk" type="checkbox" checked /><span class="switch-track"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-text"><span>Wave Hello</span><small>Raises arm and waves when cursor arrives</small></div>
+                        <label class="switch"><input id="cr-wave" type="checkbox" checked /><span class="switch-track"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-text"><span>Natural Blink</span><small>Blinks eyes periodically while watching</small></div>
+                        <label class="switch"><input id="cr-blink" type="checkbox" checked /><span class="switch-track"></span></label>
+                    </div>
+                    <div class="slider-row"><div class="slider-head"><label>Walk Speed</label><output id="out-cr-wspeed">5</output></div><input id="cr-wspeed" type="range" min="1" max="10" step="0.5" value="5" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Head Turn</label><output id="out-cr-head">7</output></div><input id="cr-head" type="range" min="0" max="10" step="0.5" value="7" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Eye Travel</label><output id="out-cr-eye">6</output></div><input id="cr-eye" type="range" min="0" max="10" step="0.5" value="6" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Tap Hop Height</label><output id="out-cr-hop">6</output></div><input id="cr-hop" type="range" min="0" max="10" step="0.5" value="6" /></div>
+                </section>
+            </div>
         </section>
 
         <!-- ==================== TAB 3: WINDOWS 11 SYSTEM ==================== -->
@@ -1032,6 +1195,9 @@
                     else if (id === "terra-dusk") badge.textContent = "Orbital 3D";
                     else if (id === "portfolio-desk") badge.textContent = "Interactive";
                     else if (id === "cyber-samurai") badge.textContent = "Cyber FX";
+                    else if (id === "lifelike-meadow") badge.textContent = "Photo 3D";
+                    else if (id === "moonlit-petals") badge.textContent = "Nocturnal";
+                    else if (id === "clay-robot") badge.textContent = "Raymarch 3D";
                 }
                 if (btn) btn.textContent = isAct ? "Customize" : "Apply";
             });
@@ -1248,6 +1414,76 @@
                 document.getElementById("out-cs-part").textContent = cs.particles;
             }
 
+            // 9. Lifelike Meadow settings
+            const lm = state.lifelikeMeadow;
+            if (lm) {
+                setActive("[data-lm-sky]", "data-lm-sky", lm.palette.sky);
+                setActive("[data-lm-grass]", "data-lm-grass", lm.palette.grass);
+                setActive("[data-lm-flowers]", "data-lm-flowers", lm.palette.flowers);
+                document.getElementById("lm-grass").value = lm.meadow.grass;
+                document.getElementById("out-lm-grass").textContent = lm.meadow.grass;
+                document.getElementById("lm-flowers").value = lm.meadow.flowers;
+                document.getElementById("out-lm-flowers").textContent = lm.meadow.flowers;
+                document.getElementById("lm-trees").value = lm.meadow.trees;
+                document.getElementById("out-lm-trees").textContent = lm.meadow.trees;
+                document.getElementById("lm-bfly").value = lm.meadow.butterflies;
+                document.getElementById("out-lm-bfly").textContent = lm.meadow.butterflies;
+                document.getElementById("lm-focus").value = lm.look.focus;
+                document.getElementById("out-lm-focus").textContent = lm.look.focus;
+                document.getElementById("lm-glow").value = lm.look.glow;
+                document.getElementById("out-lm-glow").textContent = lm.look.glow;
+                document.getElementById("lm-rays").value = lm.look.rays;
+                document.getElementById("out-lm-rays").textContent = lm.look.rays;
+                document.getElementById("lm-wind").value = lm.wind;
+                document.getElementById("out-lm-wind").textContent = lm.wind;
+                document.getElementById("lm-brush").value = lm.pointer.brush;
+                document.getElementById("out-lm-brush").textContent = lm.pointer.brush;
+            }
+
+            // 10. Moonlit Petals settings
+            const mp = state.moonlitPetals;
+            if (mp) {
+                document.getElementById("mp-blossom").value = mp.blossomColor;
+                document.getElementById("mp-bg").value = mp.background;
+                setActive("[data-mp-dir]", "data-mp-dir", mp.direction);
+                document.getElementById("mp-petals").value = mp.petals;
+                document.getElementById("out-mp-petals").textContent = mp.petals;
+                document.getElementById("mp-wind").value = mp.wind;
+                document.getElementById("out-mp-wind").textContent = mp.wind;
+                document.getElementById("mp-speed").value = mp.speed;
+                document.getElementById("out-mp-speed").textContent = mp.speed;
+                document.getElementById("mp-scale").value = mp.scale;
+                document.getElementById("out-mp-scale").textContent = mp.scale + "%";
+                document.getElementById("mp-glow").value = mp.glow;
+                document.getElementById("out-mp-glow").textContent = mp.glow;
+                document.getElementById("mp-hover").value = mp.hover;
+                document.getElementById("out-mp-hover").textContent = mp.hover;
+            }
+
+            // 11. Clay Robot settings
+            const cr = state.clayRobot;
+            if (cr) {
+                document.getElementById("cr-clay").value = cr.colors.clay;
+                document.getElementById("cr-visor").value = cr.colors.visor;
+                document.getElementById("cr-eyes").value = cr.colors.eyes;
+                document.getElementById("cr-bg-top").value = cr.background.top;
+                document.getElementById("cr-bg-bot").value = cr.background.bottom;
+                document.getElementById("cr-shadow").value = cr.background.shadow;
+                document.getElementById("cr-scale").value = cr.scale;
+                document.getElementById("out-cr-scale").textContent = cr.scale + "%";
+                document.getElementById("cr-walk").checked = Boolean(cr.walk);
+                document.getElementById("cr-wave").checked = Boolean(cr.wave);
+                document.getElementById("cr-blink").checked = Boolean(cr.blink);
+                document.getElementById("cr-wspeed").value = cr.walkSpeed;
+                document.getElementById("out-cr-wspeed").textContent = cr.walkSpeed;
+                document.getElementById("cr-head").value = cr.response.headTurn;
+                document.getElementById("out-cr-head").textContent = cr.response.headTurn;
+                document.getElementById("cr-eye").value = cr.response.eyeTravel;
+                document.getElementById("out-cr-eye").textContent = cr.response.eyeTravel;
+                document.getElementById("cr-hop").value = cr.response.hop;
+                document.getElementById("out-cr-hop").textContent = cr.response.hop;
+            }
+
             // System toggles
             document.getElementById("chk-cursor").checked = Boolean(state.cursorTracking);
             document.getElementById("chk-autopause").checked = Boolean(state.autoPause);
@@ -1435,6 +1671,47 @@
             bindSlider("cs-fx", "out-cs-fx", String, "cyber-samurai", (v) => ({ charEffect: v }));
             bindSlider("cs-par", "out-cs-par", String, "cyber-samurai", (v) => ({ parallax: v }));
             bindSlider("cs-part", "out-cs-part", String, "cyber-samurai", (v) => ({ particles: v }));
+
+            // Lifelike Meadow controls
+            document.querySelectorAll("[data-lm-sky]").forEach((b) => b.addEventListener("click", () => patchTpl("lifelike-meadow", { palette: { sky: b.getAttribute("data-lm-sky") } })));
+            document.querySelectorAll("[data-lm-grass]").forEach((b) => b.addEventListener("click", () => patchTpl("lifelike-meadow", { palette: { grass: b.getAttribute("data-lm-grass") } })));
+            document.querySelectorAll("[data-lm-flowers]").forEach((b) => b.addEventListener("click", () => patchTpl("lifelike-meadow", { palette: { flowers: b.getAttribute("data-lm-flowers") } })));
+            bindSlider("lm-grass", "out-lm-grass", String, "lifelike-meadow", (v) => ({ meadow: { grass: v } }));
+            bindSlider("lm-flowers", "out-lm-flowers", String, "lifelike-meadow", (v) => ({ meadow: { flowers: v } }));
+            bindSlider("lm-trees", "out-lm-trees", String, "lifelike-meadow", (v) => ({ meadow: { trees: v } }));
+            bindSlider("lm-bfly", "out-lm-bfly", String, "lifelike-meadow", (v) => ({ meadow: { butterflies: v } }));
+            bindSlider("lm-focus", "out-lm-focus", String, "lifelike-meadow", (v) => ({ look: { focus: v } }));
+            bindSlider("lm-glow", "out-lm-glow", String, "lifelike-meadow", (v) => ({ look: { glow: v } }));
+            bindSlider("lm-rays", "out-lm-rays", String, "lifelike-meadow", (v) => ({ look: { rays: v } }));
+            bindSlider("lm-wind", "out-lm-wind", String, "lifelike-meadow", (v) => ({ wind: v }));
+            bindSlider("lm-brush", "out-lm-brush", String, "lifelike-meadow", (v) => ({ pointer: { brush: v } }));
+
+            // Moonlit Petals controls
+            document.getElementById("mp-blossom").addEventListener("input", (e) => patchTpl("moonlit-petals", { blossomColor: e.target.value }));
+            document.getElementById("mp-bg").addEventListener("input", (e) => patchTpl("moonlit-petals", { background: e.target.value }));
+            document.querySelectorAll("[data-mp-dir]").forEach((b) => b.addEventListener("click", () => patchTpl("moonlit-petals", { direction: b.getAttribute("data-mp-dir") })));
+            bindSlider("mp-petals", "out-mp-petals", String, "moonlit-petals", (v) => ({ petals: v }));
+            bindSlider("mp-wind", "out-mp-wind", String, "moonlit-petals", (v) => ({ wind: v }));
+            bindSlider("mp-speed", "out-mp-speed", String, "moonlit-petals", (v) => ({ speed: v }));
+            bindSlider("mp-scale", "out-mp-scale", (v) => v + "%", "moonlit-petals", (v) => ({ scale: v }));
+            bindSlider("mp-glow", "out-mp-glow", String, "moonlit-petals", (v) => ({ glow: v }));
+            bindSlider("mp-hover", "out-mp-hover", String, "moonlit-petals", (v) => ({ hover: v }));
+
+            // Clay Robot controls
+            document.getElementById("cr-clay").addEventListener("input", (e) => patchTpl("clay-robot", { colors: { clay: e.target.value } }));
+            document.getElementById("cr-visor").addEventListener("input", (e) => patchTpl("clay-robot", { colors: { visor: e.target.value } }));
+            document.getElementById("cr-eyes").addEventListener("input", (e) => patchTpl("clay-robot", { colors: { eyes: e.target.value } }));
+            document.getElementById("cr-bg-top").addEventListener("input", (e) => patchTpl("clay-robot", { background: { top: e.target.value } }));
+            document.getElementById("cr-bg-bot").addEventListener("input", (e) => patchTpl("clay-robot", { background: { bottom: e.target.value } }));
+            document.getElementById("cr-shadow").addEventListener("input", (e) => patchTpl("clay-robot", { background: { shadow: e.target.value } }));
+            bindSlider("cr-scale", "out-cr-scale", (v) => v + "%", "clay-robot", (v) => ({ scale: v }));
+            document.getElementById("cr-walk").addEventListener("change", (e) => patchTpl("clay-robot", { walk: e.target.checked }));
+            document.getElementById("cr-wave").addEventListener("change", (e) => patchTpl("clay-robot", { wave: e.target.checked }));
+            document.getElementById("cr-blink").addEventListener("change", (e) => patchTpl("clay-robot", { blink: e.target.checked }));
+            bindSlider("cr-wspeed", "out-cr-wspeed", String, "clay-robot", (v) => ({ walkSpeed: v }));
+            bindSlider("cr-head", "out-cr-head", String, "clay-robot", (v) => ({ response: { headTurn: v } }));
+            bindSlider("cr-eye", "out-cr-eye", String, "clay-robot", (v) => ({ response: { eyeTravel: v } }));
+            bindSlider("cr-hop", "out-cr-hop", String, "clay-robot", (v) => ({ response: { hop: v } }));
 
             // System controls
             document.getElementById("btn-pause").addEventListener("click", () => { if (api()) api().toggle_pause().then(applyStateToUI); });

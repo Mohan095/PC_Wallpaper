@@ -58,6 +58,9 @@ TEMPLATE_URLS = {
     "terra-dusk": "/templates/terra-dusk.html?wallpaper=1",
     "portfolio-desk": "/templates/portfolio-desk.html?wallpaper=1",
     "cyber-samurai": "/templates/cyber-samurai.html?wallpaper=1",
+    "lifelike-meadow": "/templates/lifelike-meadow.html?wallpaper=1",
+    "moonlit-petals": "/templates/moonlit-petals.html?wallpaper=1",
+    "clay-robot": "/templates/clay-robot.html?wallpaper=1",
 }
 
 TEMPLATE_STATE_KEYS = {
@@ -69,6 +72,9 @@ TEMPLATE_STATE_KEYS = {
     "terra-dusk": "terraDusk",
     "portfolio-desk": "portfolioDesk",
     "cyber-samurai": "cyberSamurai",
+    "lifelike-meadow": "lifelikeMeadow",
+    "moonlit-petals": "moonlitPetals",
+    "clay-robot": "clayRobot",
 }
 
 DEFAULT_STATE = {
@@ -193,6 +199,37 @@ DEFAULT_STATE = {
         "charEffect": 7,
         "parallax": 6,
         "particles": 7,
+    },
+    "lifelikeMeadow": {
+        "palette": {"sky": "day", "grass": "spring", "flowers": "blush"},
+        "meadow": {"grass": 7, "flowers": 6, "trees": 6, "butterflies": 5},
+        "look": {"focus": 5, "glow": 4, "rays": 4, "grain": 3, "vignette": 3},
+        "scale": 100,
+        "grow": True,
+        "pointer": {"brush": 5, "spring": 5, "swarm": True},
+        "wind": 5,
+    },
+    "moonlitPetals": {
+        "background": "#000000",
+        "blossomColor": "#D3565D",
+        "speed": 34,
+        "petals": 300,
+        "wind": 62,
+        "scale": 64,
+        "direction": "left",
+        "glow": 50,
+        "hover": 50,
+    },
+    "clayRobot": {
+        "background": {"top": "#909EA9", "bottom": "#CCD0D3", "shadow": "#2E4D6A", "shadowDepth": 100},
+        "colors": {"clay": "#FFC2A1", "visor": "#2E3747", "eyes": "#C4F7EC"},
+        "scale": 100,
+        "walk": True,
+        "walkSpeed": 5,
+        "wave": True,
+        "blink": True,
+        "glance": 5,
+        "response": {"track": "page", "headTurn": 7, "eyeTravel": 6, "followSpeed": 6, "hop": 6},
     },
 }
 
@@ -946,6 +983,9 @@ class PlushWallpaperController:
             "terraDusk": self.state["terraDusk"],
             "portfolioDesk": self.state["portfolioDesk"],
             "cyberSamurai": self.state["cyberSamurai"],
+            "lifelikeMeadow": self.state["lifelikeMeadow"],
+            "moonlitPetals": self.state["moonlitPetals"],
+            "clayRobot": self.state["clayRobot"],
         }
 
     def eval_wallpaper(self, script: str) -> None:
@@ -1243,6 +1283,9 @@ class PlushWallpaperController:
             pystray.MenuItem("Terra Dusk", make_switch("terra-dusk"), checked=make_checked("terra-dusk")),
             pystray.MenuItem("Portfolio Desk", make_switch("portfolio-desk"), checked=make_checked("portfolio-desk")),
             pystray.MenuItem("Cyber Samurai", make_switch("cyber-samurai"), checked=make_checked("cyber-samurai")),
+            pystray.MenuItem("Lifelike Meadow", make_switch("lifelike-meadow"), checked=make_checked("lifelike-meadow")),
+            pystray.MenuItem("Moonlit Petals", make_switch("moonlit-petals"), checked=make_checked("moonlit-petals")),
+            pystray.MenuItem("Clay Robot", make_switch("clay-robot"), checked=make_checked("clay-robot")),
         )
         style_menu = pystray.Menu(
             pystray.MenuItem(

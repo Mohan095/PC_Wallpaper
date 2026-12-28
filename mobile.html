@@ -504,6 +504,27 @@
                         </div>
                         <div class="tpl-label">Cyber Samurai</div>
                     </article>
+                    <article class="tpl-card" data-id="lifelike-meadow" data-name="Lifelike Meadow" data-url="templates/lifelike-meadow.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/lifelike-meadow.png" alt="Lifelike Meadow" />
+                            <span class="tpl-tag">Photo 3D</span>
+                        </div>
+                        <div class="tpl-label">Lifelike Meadow</div>
+                    </article>
+                    <article class="tpl-card" data-id="moonlit-petals" data-name="Moonlit Petals" data-url="templates/moonlit-petals.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/moonlit-petals.png" alt="Moonlit Petals" />
+                            <span class="tpl-tag">Nocturnal</span>
+                        </div>
+                        <div class="tpl-label">Moonlit Petals</div>
+                    </article>
+                    <article class="tpl-card" data-id="clay-robot" data-name="Clay Robot" data-url="templates/clay-robot.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/clay-robot.png" alt="Clay Robot" />
+                            <span class="tpl-tag">Raymarch 3D</span>
+                        </div>
+                        <div class="tpl-label">Clay Robot</div>
+                    </article>
                 </div>
             </div>
 
@@ -677,6 +698,70 @@
                         <input id="m-cs-fx" type="range" min="0" max="10" step="1" value="7" />
                     </div>
                 </div>
+
+                <!-- Lifelike Meadow -->
+                <div class="ctrl-group" id="ctrl-lifelike-meadow" hidden>
+                    <div class="seg-row seg-4">
+                        <button type="button" class="seg-btn active" data-m-lm-sky="day">Day</button>
+                        <button type="button" class="seg-btn" data-m-lm-sky="golden">Golden</button>
+                        <button type="button" class="seg-btn" data-m-lm-sky="mist">Mist</button>
+                        <button type="button" class="seg-btn" data-m-lm-sky="dusk">Dusk</button>
+                    </div>
+                    <div class="seg-row seg-4">
+                        <button type="button" class="seg-btn" data-m-lm-flw="wild">Wild</button>
+                        <button type="button" class="seg-btn active" data-m-lm-flw="blush">Blush</button>
+                        <button type="button" class="seg-btn" data-m-lm-flw="sunset">Sunset</button>
+                        <button type="button" class="seg-btn" data-m-lm-flw="snow">Snow</button>
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Butterflies</span><output id="o-lm-bfly">5</output></div>
+                        <input id="m-lm-bfly" type="range" min="0" max="10" step="1" value="5" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Wind</span><output id="o-lm-wind">5</output></div>
+                        <input id="m-lm-wind" type="range" min="0" max="10" step="0.5" value="5" />
+                    </div>
+                </div>
+
+                <!-- Moonlit Petals -->
+                <div class="ctrl-group" id="ctrl-moonlit-petals" hidden>
+                    <div class="color-grid">
+                        <label class="color-item"><span>Blossoms</span><input id="m-mp-blm" type="color" value="#D3565D" /></label>
+                        <label class="color-item"><span>Night BG</span><input id="m-mp-bg" type="color" value="#000000" /></label>
+                    </div>
+                    <div class="seg-row seg-2">
+                        <button type="button" class="seg-btn active" data-m-mp-dir="left">Drift Left</button>
+                        <button type="button" class="seg-btn" data-m-mp-dir="right">Drift Right</button>
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Petals</span><output id="o-mp-pet">300</output></div>
+                        <input id="m-mp-pet" type="range" min="0" max="600" step="20" value="300" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Wind Sway</span><output id="o-mp-wnd">62</output></div>
+                        <input id="m-mp-wnd" type="range" min="0" max="100" step="2" value="62" />
+                    </div>
+                </div>
+
+                <!-- Clay Robot -->
+                <div class="ctrl-group" id="ctrl-clay-robot" hidden>
+                    <div class="color-grid">
+                        <label class="color-item"><span>Clay</span><input id="m-cr-clay" type="color" value="#FFC2A1" /></label>
+                        <label class="color-item"><span>Eyes</span><input id="m-cr-eyes" type="color" value="#C4F7EC" /></label>
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Scale</span><output id="o-cr-scl">100%</output></div>
+                        <input id="m-cr-scl" type="range" min="60" max="140" step="5" value="100" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Head Turn</span><output id="o-cr-hd">7</output></div>
+                        <input id="m-cr-hd" type="range" min="0" max="10" step="1" value="7" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Tap Hop</span><output id="o-cr-hop">6</output></div>
+                        <input id="m-cr-hop" type="range" min="0" max="10" step="1" value="6" />
+                    </div>
+                </div>
             </div>
 
             <!-- TAB 3: SET WALLPAPER -->
@@ -772,7 +857,7 @@
                     if (act) tag.textContent = "Active";
                     else {
                         const cid = c.getAttribute("data-id");
-                        tag.textContent = cid === "plush" ? "WebGL 2" : cid === "sunset-meadow" ? "Voxel 3D" : cid === "rain-puddle" ? "Shader" : cid === "meadow-sundown" ? "Living 3D" : cid === "angler-pond" ? "Koi Sim" : cid === "terra-dusk" ? "Orbital 3D" : cid === "portfolio-desk" ? "Interactive" : "Cyber FX";
+                        tag.textContent = cid === "plush" ? "WebGL 2" : cid === "sunset-meadow" ? "Voxel 3D" : cid === "rain-puddle" ? "Shader" : cid === "meadow-sundown" ? "Living 3D" : cid === "angler-pond" ? "Koi Sim" : cid === "terra-dusk" ? "Orbital 3D" : cid === "portfolio-desk" ? "Interactive" : cid === "cyber-samurai" ? "Cyber FX" : cid === "lifelike-meadow" ? "Photo 3D" : cid === "moonlit-petals" ? "Nocturnal" : "Raymarch 3D";
                     }
                 }
             });
@@ -970,6 +1055,62 @@
         document.getElementById("m-cs-fx").addEventListener("input", (e) => {
             document.getElementById("o-cs-fx").textContent = e.target.value;
             pushConfig({ charEffect: Number(e.target.value) });
+        });
+
+        // Lifelike Meadow bindings
+        document.querySelectorAll("[data-m-lm-sky]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-m-lm-sky]").forEach((x) => x.classList.toggle("active", x === b));
+                pushConfig({ palette: { sky: b.getAttribute("data-m-lm-sky") } });
+            });
+        });
+        document.querySelectorAll("[data-m-lm-flw]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-m-lm-flw]").forEach((x) => x.classList.toggle("active", x === b));
+                pushConfig({ palette: { flowers: b.getAttribute("data-m-lm-flw") } });
+            });
+        });
+        document.getElementById("m-lm-bfly").addEventListener("input", (e) => {
+            document.getElementById("o-lm-bfly").textContent = e.target.value;
+            pushConfig({ meadow: { butterflies: Number(e.target.value) } });
+        });
+        document.getElementById("m-lm-wind").addEventListener("input", (e) => {
+            document.getElementById("o-lm-wind").textContent = e.target.value;
+            pushConfig({ wind: Number(e.target.value) });
+        });
+
+        // Moonlit Petals bindings
+        document.getElementById("m-mp-blm").addEventListener("input", (e) => pushConfig({ blossomColor: e.target.value }));
+        document.getElementById("m-mp-bg").addEventListener("input", (e) => pushConfig({ background: e.target.value }));
+        document.querySelectorAll("[data-m-mp-dir]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-m-mp-dir]").forEach((x) => x.classList.toggle("active", x === b));
+                pushConfig({ direction: b.getAttribute("data-m-mp-dir") });
+            });
+        });
+        document.getElementById("m-mp-pet").addEventListener("input", (e) => {
+            document.getElementById("o-mp-pet").textContent = e.target.value;
+            pushConfig({ petals: Number(e.target.value) });
+        });
+        document.getElementById("m-mp-wnd").addEventListener("input", (e) => {
+            document.getElementById("o-mp-wnd").textContent = e.target.value;
+            pushConfig({ wind: Number(e.target.value) });
+        });
+
+        // Clay Robot bindings
+        document.getElementById("m-cr-clay").addEventListener("input", (e) => pushConfig({ colors: { clay: e.target.value } }));
+        document.getElementById("m-cr-eyes").addEventListener("input", (e) => pushConfig({ colors: { eyes: e.target.value } }));
+        document.getElementById("m-cr-scl").addEventListener("input", (e) => {
+            document.getElementById("o-cr-scl").textContent = e.target.value + "%";
+            pushConfig({ scale: Number(e.target.value) });
+        });
+        document.getElementById("m-cr-hd").addEventListener("input", (e) => {
+            document.getElementById("o-cr-hd").textContent = e.target.value;
+            pushConfig({ response: { headTurn: Number(e.target.value) } });
+        });
+        document.getElementById("m-cr-hop").addEventListener("input", (e) => {
+            document.getElementById("o-cr-hop").textContent = e.target.value;
+            pushConfig({ response: { hop: Number(e.target.value) } });
         });
 
         // Set Phone Wallpaper (native Android PixelCopy bridge)

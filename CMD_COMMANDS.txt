@@ -1,0 +1,71 @@
+======================================================================
+   PLUSH LIVE WALLPAPER — CMD COMMANDS (CHECK, INSTALL & RUN)
+======================================================================
+
+----------------------------------------------------------------------
+PART 1: ON THE OTHER (NEW) LAPTOP (USING THE EXTRACTED ZIP PACKAGE)
+        * No Python, No Node.js, No pip needed! *
+----------------------------------------------------------------------
+
+1. Open CMD inside the extracted folder "PlushLiveWallpaper_Package"
+   (Example if extracted to Downloads):
+   cd /d "%USERPROFILE%\Downloads\PlushLiveWallpaper_Windows_Package\PlushLiveWallpaper_Package"
+
+2. CHECK bundled Python & ALL packages (webview, pystray, PIL, clr):
+   runtime\python.exe -c "import sys, webview, pystray, PIL, clr, bottle; print('Python:', sys.version); print('ALL PACKAGES OK!')"
+
+3. INSTALL the app on that laptop (creates Desktop & Start Menu shortcuts):
+   runtime\python.exe install_package.py
+
+4. RUN the installed app anytime from CMD:
+   "%LOCALAPPDATA%\Programs\PlushLiveWallpaper\runtime\pythonw.exe" "%LOCALAPPDATA%\Programs\PlushLiveWallpaper\app\wallpaper_app.py"
+
+   (Or RUN PORTABLE directly without installing):
+   runtime\pythonw.exe app\wallpaper_app.py
+
+5. UNINSTALL from CMD:
+   "%LOCALAPPDATA%\Programs\PlushLiveWallpaper\runtime\python.exe" "%LOCALAPPDATA%\Programs\PlushLiveWallpaper\app\uninstall_app.py"
+
+
+----------------------------------------------------------------------
+PART 2: IF INSTALLING DIRECTLY FROM SOURCE FOLDER (D:\3D)
+        (For PCs that have Python installed)
+----------------------------------------------------------------------
+
+1. Go to the project folder:
+   cd /d D:\3D
+
+2. CHECK Python & pip version:
+   python --version
+   pip --version
+
+3. CHECK if required packages are installed:
+   python -c "import webview, pystray, PIL; print('ALL PACKAGES INSTALLED OK!')"
+
+4. INSTALL missing packages (if step 3 shows ModuleNotFoundError):
+   python -m pip install --upgrade pywebview pystray pillow
+
+5. INSTALL the Windows 11 desktop app on this PC:
+   python install_app.py
+
+6. RUN the live wallpaper app:
+   python wallpaper_app.py
+
+7. RUN the local web server (PC + Mobile Wi-Fi browser preview):
+   python -m http.server 8080 --bind 0.0.0.0 --directory D:\3D
+
+
+----------------------------------------------------------------------
+PART 3: REBUILD PACKAGES (THIS PC ONLY)
+----------------------------------------------------------------------
+   cd /d D:\3D
+
+   Rebuild Android APK (D:\app.apk):
+   python build_apk.py
+
+   Rebuild Zero-Dependency Laptop Package (D:\PlushLiveWallpaper_Windows_Package.zip):
+   python build_portable_package.py
+
+   Rebuild Copy-Paste Single HTML (D:\Plush3D_SingleFile.html):
+   python build_single_html.py
+======================================================================

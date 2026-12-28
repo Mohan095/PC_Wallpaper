@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Angler Pond — Live Wallpaper</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #7fb9ab;
+            user-select: none;
+        }
+        #root {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            background: #7fb9ab;
+            touch-action: none;
+        }
+        #canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        #canvas.ready {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div id="root">
+        <canvas id="canvas"></canvas>
+    </div>
+    <script type="module" src="./angler-pond.js"></script>
+</body>
+</html>

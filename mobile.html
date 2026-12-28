@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0a0e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Plush 3D Wallpaper</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        :root {
+            --bg: #09090d;
+            --panel: rgba(14, 14, 20, 0.84);
+            --card: rgba(255, 255, 255, 0.065);
+            --border: rgba(255, 255, 255, 0.13);
+            --text: #f5f2ed;
+            --muted: rgba(245, 242, 237, 0.66);
+            --accent: #f3ede4;
+            --ink: #111014;
+            --green: #3ddc84;
+            --safe-top: env(safe-area-inset-top, 12px);
+            --safe-bottom: env(safe-area-inset-bottom, 12px);
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+            user-select: none;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+        /* Fullscreen interactive 3D wallpaper canvas */
+        #stage-frame {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+            background: #000;
+            z-index: 1;
+        }
+
+        /* Hide all chrome while capturing clean wallpaper frame or in pure fullscreen */
+        body.capturing .chrome,
+        body.immersive .chrome {
+            opacity: 0;
+            pointer-events: none;
+        }
+        body.capturing #exit-immersive {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .chrome {
+            transition: opacity 0.2s ease, transform 0.24s ease;
+        }
+
+        /* Floating top bar */
+        .topbar {
+            position: fixed;
+            top: calc(var(--safe-top) + 10px);
+            left: 14px;
+            right: 14px;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .pill {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 38px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            color: var(--text);
+            font-size: 12.5px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+        .brand-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            background: linear-gradient(135deg, #f3ede4, #d7c7b2);
+            color: var(--ink);
+            display: grid;
+            place-items: center;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            color: var(--text);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+        .icon-btn:active { transform: scale(0.94); }
+
+        #exit-immersive {
+            position: fixed;
+            top: calc(var(--safe-top) + 10px);
+            right: 14px;
+            z-index: 30;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        body.immersive #exit-immersive {
+            opacity: 0.72;
+            pointer-events: auto;
+        }
+
+        /* Bottom floating sheet */
+        .sheet {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            bottom: calc(var(--safe-bottom) + 74px);
+            z-index: 20;
+            max-height: min(56vh, 420px);
+            border-radius: 22px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: translateY(0);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+        }
+        .sheet.collapsed {
+            transform: translateY(calc(100% + 100px));
+            opacity: 0;
+            pointer-events: none;
+        }
+        .sheet-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            flex-shrink: 0;
+        }
+        .sheet-title {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+        }
+        .sheet-close {
+            border: none;
+            background: rgba(255, 255, 255, 0.09);
+            color: var(--text);
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            font-size: 15px;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+        }
+        .sheet-body {
+            padding: 12px 14px 14px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: none;
+        }
+
+        /* Template Grid inside Sheet */
+        .tpl-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        @media (min-width: 720px) {
+            .sheet { max-width: 640px; margin: 0 auto; }
+            .tpl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        .tpl-card {
+            border-radius: 14px;
+            overflow: hidden;
+            background: var(--card);
+            border: 1.5px solid rgba(255, 255, 255, 0.09);
+            cursor: pointer;
+            transition: transform 0.14s ease, border-color 0.14s ease;
+        }
+        .tpl-card:active { transform: scale(0.97); }
+        .tpl-card.active {
+            border-color: var(--green);
+            box-shadow: 0 0 0 1px rgba(61, 220, 132, 0.35);
+        }
+        .tpl-thumb {
+            position: relative;
+            width: 100%;
+            height: 82px;
+            overflow: hidden;
+            background: #14141c;
+        }
+        .tpl-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .tpl-tag {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            font-size: 9.5px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(10, 10, 14, 0.78);
+            color: var(--text);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .tpl-card.active .tpl-tag {
+            background: rgba(20, 56, 36, 0.92);
+            color: var(--green);
+            border-color: rgba(61, 220, 132, 0.5);
+        }
+        .tpl-label {
+            padding: 8px 10px 9px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Customize Controls */
+        .ctrl-group {
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+        .ctrl-group[hidden] { display: none !important; }
+        .slider-row {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .slider-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .slider-head output {
+            color: var(--text);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid #121218;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        }
+        .seg-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            padding: 3px;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .seg-row.seg-2 { grid-template-columns: repeat(2, 1fr); }
+        .seg-row.seg-4 { grid-template-columns: repeat(4, 1fr); }
+        .seg-btn {
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 7px 4px;
+            cursor: pointer;
+        }
+        .seg-btn.active {
+            background: var(--accent);
+            color: var(--ink);
+        }
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .color-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 7px 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .color-item input[type="color"] {
+            width: 28px;
+            height: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            background: transparent;
+        }
+        .action-btn {
+            width: 100%;
+            height: 42px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .action-btn.primary {
+            background: var(--accent);
+            color: var(--ink);
+            border-color: transparent;
+        }
+        .action-btn:active { transform: scale(0.98); }
+        .wp-note {
+            font-size: 11.5px;
+            color: var(--muted);
+            line-height: 1.4;
+            text-align: center;
+        }
+
+        /* Bottom Dock Navigation */
+        .dock {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            bottom: calc(var(--safe-bottom) + 10px);
+            z-index: 25;
+            max-width: 440px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            padding: 5px;
+            border-radius: 18px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+        }
+        .dock-btn {
+            border: none;
+            border-radius: 13px;
+            background: transparent;
+            color: var(--muted);
+            height: 46px;
+            font-size: 11.5px;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .dock-btn.active {
+            background: var(--accent);
+            color: var(--ink);
+        }
+    </style>
+</head>
+<body>
+    <iframe id="stage-frame" src="index.html?wallpaper=1" title="3D Live Wallpaper"></iframe>
+
+    <header class="topbar chrome">
+        <div class="pill">
+            <span class="brand-dot">P</span>
+            <span id="active-title">Plush Fur</span>
+        </div>
+        <div class="top-actions">
+            <button type="button" class="icon-btn" id="btn-immersive" title="Fullscreen Mode" aria-label="Fullscreen Mode">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <button type="button" class="icon-btn" id="exit-immersive" title="Show Controls" aria-label="Show Controls">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+    </button>
+
+    <section id="sheet" class="sheet collapsed chrome" aria-label="Controls Sheet">
+        <div class="sheet-head">
+            <span id="sheet-title" class="sheet-title">Templates</span>
+            <button type="button" class="sheet-close" id="btn-close-sheet" aria-label="Close">&times;</button>
+        </div>
+        <div class="sheet-body">
+            <!-- TAB 1: TEMPLATES -->
+            <div id="tab-templates">
+                <div class="tpl-grid">
+                    <article class="tpl-card active" data-id="plush" data-name="Plush Fur" data-url="index.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/plush.png" alt="Plush Fur" />
+                            <span class="tpl-tag">Active</span>
+                        </div>
+                        <div class="tpl-label">Plush Fur</div>
+                    </article>
+                    <article class="tpl-card" data-id="sunset-meadow" data-name="Still Sunset Meadow" data-url="templates/sunset-meadow.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/sunset-meadow.png" alt="Still Sunset Meadow" />
+                            <span class="tpl-tag">Voxel 3D</span>
+                        </div>
+                        <div class="tpl-label">Still Sunset Meadow</div>
+                    </article>
+                    <article class="tpl-card" data-id="rain-puddle" data-name="Rain Puddle" data-url="templates/rain-puddle.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/rain-puddle.png" alt="Rain Puddle" />
+                            <span class="tpl-tag">Shader</span>
+                        </div>
+                        <div class="tpl-label">Rain Puddle</div>
+                    </article>
+                    <article class="tpl-card" data-id="meadow-sundown" data-name="Meadow Sundown" data-url="templates/meadow-sundown.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/meadow-sundown.png" alt="Meadow Sundown" />
+                            <span class="tpl-tag">Living 3D</span>
+                        </div>
+                        <div class="tpl-label">Meadow Sundown</div>
+                    </article>
+                    <article class="tpl-card" data-id="angler-pond" data-name="Angler Pond" data-url="templates/angler-pond.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/angler-pond.png" alt="Angler Pond" />
+                            <span class="tpl-tag">Koi Sim</span>
+                        </div>
+                        <div class="tpl-label">Angler Pond</div>
+                    </article>
+                    <article class="tpl-card" data-id="terra-dusk" data-name="Terra Dusk" data-url="templates/terra-dusk.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/terra-dusk.png" alt="Terra Dusk" />
+                            <span class="tpl-tag">Orbital 3D</span>
+                        </div>
+                        <div class="tpl-label">Terra Dusk</div>
+                    </article>
+                    <article class="tpl-card" data-id="portfolio-desk" data-name="Portfolio Desk" data-url="templates/portfolio-desk.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/portfolio-desk.png" alt="Portfolio Desk" />
+                            <span class="tpl-tag">Interactive</span>
+                        </div>
+                        <div class="tpl-label">Portfolio Desk</div>
+                    </article>
+                </div>
+            </div>
+
+            <!-- TAB 2: CUSTOMIZE -->
+            <div id="tab-customize" hidden>
+                <!-- Plush -->
+                <div class="ctrl-group" id="ctrl-plush">
+                    <label class="action-btn primary" for="plush-photo-input">Choose Photo from Phone...</label>
+                    <input id="plush-photo-input" type="file" accept="image/*" hidden />
+                    <div class="seg-row">
+                        <button type="button" class="seg-btn active" data-plush-preset="glyph">Envelope</button>
+                        <button type="button" class="seg-btn" data-plush-preset="plain">Plain Fur</button>
+                        <button type="button" class="seg-btn" data-plush-preset="brand">Symbol</button>
+                    </div>
+                    <div class="color-grid">
+                        <label class="color-item"><span>Fur Color</span><input id="m-plush-fur" type="color" value="#F3EDE4" /></label>
+                        <label class="color-item"><span>Studio BG</span><input id="m-plush-bg" type="color" value="#000000" /></label>
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Fur Length</span><output id="o-plush-len">6</output></div>
+                        <input id="m-plush-len" type="range" min="1" max="10" step="0.5" value="6" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Touch Strength</span><output id="o-plush-str">6</output></div>
+                        <input id="m-plush-str" type="range" min="0" max="10" step="0.5" value="6" />
+                    </div>
+                </div>
+
+                <!-- Sunset Meadow -->
+                <div class="ctrl-group" id="ctrl-sunset-meadow" hidden>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Time of Day</span><output id="o-sm-time">18:00</output></div>
+                        <input id="m-sm-time" type="range" min="0" max="24" step="0.25" value="18" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Flowers</span><output id="o-sm-flw">3.7</output></div>
+                        <input id="m-sm-flw" type="range" min="0" max="10" step="0.5" value="3.7" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Wind Strength</span><output id="o-sm-wind">10</output></div>
+                        <input id="m-sm-wind" type="range" min="0" max="10" step="0.5" value="10" />
+                    </div>
+                    <div class="color-grid">
+                        <label class="color-item"><span>Sky Top</span><input id="m-sm-top" type="color" value="#E2A8AE" /></label>
+                        <label class="color-item"><span>Horizon</span><input id="m-sm-hor" type="color" value="#F8A68E" /></label>
+                    </div>
+                </div>
+
+                <!-- Rain Puddle -->
+                <div class="ctrl-group" id="ctrl-rain-puddle" hidden>
+                    <div class="color-grid">
+                        <label class="color-item"><span>Glow Tint</span><input id="m-rp-base" type="color" value="#03661A" /></label>
+                        <label class="color-item"><span>Sky Accent</span><input id="m-rp-acc" type="color" value="#FFFFFF" /></label>
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Rain Intensity</span><output id="o-rp-rain">100%</output></div>
+                        <input id="m-rp-rain" type="range" min="0" max="200" step="5" value="100" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Puddle Coverage</span><output id="o-rp-cov">62%</output></div>
+                        <input id="m-rp-cov" type="range" min="15" max="100" step="1" value="62" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Touch Ripples</span><output id="o-rp-rip">100%</output></div>
+                        <input id="m-rp-rip" type="range" min="0" max="200" step="5" value="100" />
+                    </div>
+                </div>
+
+                <!-- Meadow Sundown -->
+                <div class="ctrl-group" id="ctrl-meadow-sundown" hidden>
+                    <div class="seg-row seg-4">
+                        <button type="button" class="seg-btn active" data-ms-season="summer">Summer</button>
+                        <button type="button" class="seg-btn" data-ms-season="spring">Spring</button>
+                        <button type="button" class="seg-btn" data-ms-season="autumn">Autumn</button>
+                        <button type="button" class="seg-btn" data-ms-season="winter">Winter</button>
+                    </div>
+                    <div class="seg-row">
+                        <button type="button" class="seg-btn active" data-ms-weather="clear">Clear</button>
+                        <button type="button" class="seg-btn" data-ms-weather="rain">Rain</button>
+                        <button type="button" class="seg-btn" data-ms-weather="snow">Snow</button>
+                    </div>
+                    <div class="seg-row seg-4">
+                        <button type="button" class="seg-btn active" data-ms-veh="van">Van</button>
+                        <button type="button" class="seg-btn" data-ms-veh="car">Car</button>
+                        <button type="button" class="seg-btn" data-ms-veh="bike">Bike</button>
+                        <button type="button" class="seg-btn" data-ms-veh="none">None</button>
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Time of Day</span><output id="o-ms-day">Golden Hour</output></div>
+                        <input id="m-ms-day" type="range" min="0" max="3" step="0.05" value="1" />
+                    </div>
+                </div>
+
+                <!-- Angler Pond -->
+                <div class="ctrl-group" id="ctrl-angler-pond" hidden>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Koi Count</span><output id="o-ap-koi">5</output></div>
+                        <input id="m-ap-koi" type="range" min="0" max="9" step="1" value="5" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Swim Speed</span><output id="o-ap-spd">1.0</output></div>
+                        <input id="m-ap-spd" type="range" min="0.2" max="2.5" step="0.1" value="1" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Water Ripples</span><output id="o-ap-rip">1.0</output></div>
+                        <input id="m-ap-rip" type="range" min="0" max="2" step="0.1" value="1" />
+                    </div>
+                </div>
+
+                <!-- Terra Dusk -->
+                <div class="ctrl-group" id="ctrl-terra-dusk" hidden>
+                    <div class="seg-row seg-2">
+                        <button type="button" class="seg-btn active" data-td-sun="cursor">Touch Sunlight</button>
+                        <button type="button" class="seg-btn" data-td-sun="fixed">Fixed Sun</button>
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Spin Speed</span><output id="o-td-spd">6.0</output></div>
+                        <input id="m-td-spd" type="range" min="0" max="10" step="0.5" value="6" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Clouds</span><output id="o-td-cld">5</output></div>
+                        <input id="m-td-cld" type="range" min="0" max="10" step="0.5" value="5" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>City Lights</span><output id="o-td-lgt">5</output></div>
+                        <input id="m-td-lgt" type="range" min="0" max="10" step="0.5" value="5" />
+                    </div>
+                    <div class="color-grid">
+                        <label class="color-item"><span>Atmosphere</span><input id="m-td-atmo" type="color" value="#4F9BFF" /></label>
+                        <label class="color-item"><span>Space BG</span><input id="m-td-bg" type="color" value="#02040A" /></label>
+                    </div>
+                </div>
+
+                <!-- Portfolio Desk -->
+                <div class="ctrl-group" id="ctrl-portfolio-desk" hidden>
+                    <label class="action-btn primary" for="pd-badge-input">Choose ID Badge Photo...</label>
+                    <input id="pd-badge-input" type="file" accept="image/*" hidden />
+                    <label class="action-btn" for="pd-avatar-input">Choose Avatar Photo...</label>
+                    <input id="pd-avatar-input" type="file" accept="image/*" hidden />
+                    <div class="seg-row">
+                        <button type="button" class="seg-btn active" data-m-pd-status="online">Online</button>
+                        <button type="button" class="seg-btn" data-m-pd-status="focus">Focus</button>
+                        <button type="button" class="seg-btn" data-m-pd-status="dnd">DND</button>
+                    </div>
+                    <div class="color-grid">
+                        <label class="color-item"><span>Lanyard</span><input id="m-pd-strap" type="color" value="#28C840" /></label>
+                        <label class="color-item"><span>Skill Bar</span><input id="m-pd-acc" type="color" value="#67D8FF" /></label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: SET WALLPAPER -->
+            <div id="tab-wallpaper" hidden>
+                <div class="ctrl-group">
+                    <button type="button" class="action-btn primary" data-set-wp="1">Set Home Screen Wallpaper</button>
+                    <button type="button" class="action-btn" data-set-wp="2">Set Lock Screen Wallpaper</button>
+                    <button type="button" class="action-btn" data-set-wp="3">Set Both Home &amp; Lock Screen</button>
+                    <p class="wp-note">Captures the exact live 3D scene cleanly at full screen resolution without any buttons or overlays.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <nav class="dock chrome" role="tablist">
+        <button type="button" class="dock-btn" data-open-tab="templates">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Templates</span>
+        </button>
+        <button type="button" class="dock-btn" data-open-tab="customize">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            <span>Customize</span>
+        </button>
+        <button type="button" class="dock-btn" data-open-tab="wallpaper">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+            <span>Wallpaper</span>
+        </button>
+    </nav>
+
+    <script>
+        const frame = document.getElementById("stage-frame");
+        const sheet = document.getElementById("sheet");
+        const sheetTitle = document.getElementById("sheet-title");
+        const activeTitle = document.getElementById("active-title");
+
+        let activeId = "plush";
+        let openTab = null;
+        let immersive = false;
+        const BRAND_SRC = "https://cdn.brandfetch.io/idGP0S1Jjj/theme/dark/symbol.svg?c=1dxbfHSJFAPEGdCLU4o5B";
+
+        function pushConfig(patch) {
+            try {
+                const win = frame.contentWindow;
+                const api = win && (win.WallpaperAPI || win.PlushAPI);
+                if (api && typeof api.setConfig === "function") api.setConfig(patch);
+            } catch (_) {}
+        }
+
+        function setSheetTab(tab) {
+            if (openTab === tab) {
+                openTab = null;
+                sheet.classList.add("collapsed");
+                document.querySelectorAll(".dock-btn").forEach((b) => b.classList.remove("active"));
+                return;
+            }
+            openTab = tab;
+            sheet.classList.remove("collapsed");
+            document.querySelectorAll(".dock-btn").forEach((b) => {
+                b.classList.toggle("active", b.getAttribute("data-open-tab") === tab);
+            });
+            document.getElementById("tab-templates").hidden = tab !== "templates";
+            document.getElementById("tab-customize").hidden = tab !== "customize";
+            document.getElementById("tab-wallpaper").hidden = tab !== "wallpaper";
+            sheetTitle.textContent = tab === "templates" ? "3D Templates" : tab === "customize" ? "Customize " + activeTitle.textContent : "Set Phone Wallpaper";
+        }
+
+        function closeSheet() {
+            openTab = null;
+            sheet.classList.add("collapsed");
+            document.querySelectorAll(".dock-btn").forEach((b) => b.classList.remove("active"));
+        }
+
+        function setImmersive(on) {
+            immersive = Boolean(on);
+            document.body.classList.toggle("immersive", immersive);
+            if (immersive) closeSheet();
+            if (window.AndroidBridge && window.AndroidBridge.setFullscreen) {
+                window.AndroidBridge.setFullscreen(immersive);
+            }
+        }
+
+        function selectTemplate(card) {
+            const id = card.getAttribute("data-id");
+            const name = card.getAttribute("data-name");
+            const url = card.getAttribute("data-url");
+            activeId = id;
+            activeTitle.textContent = name;
+            document.querySelectorAll(".tpl-card").forEach((c) => {
+                const act = c === card;
+                c.classList.toggle("active", act);
+                const tag = c.querySelector(".tpl-tag");
+                if (tag) {
+                    if (act) tag.textContent = "Active";
+                    else {
+                        const cid = c.getAttribute("data-id");
+                        tag.textContent = cid === "plush" ? "WebGL 2" : cid === "sunset-meadow" ? "Voxel 3D" : cid === "rain-puddle" ? "Shader" : cid === "meadow-sundown" ? "Living 3D" : cid === "angler-pond" ? "Koi Sim" : cid === "terra-dusk" ? "Orbital 3D" : "Interactive";
+                    }
+                }
+            });
+            document.querySelectorAll(".ctrl-group[id^='ctrl-']").forEach((g) => {
+                g.hidden = g.id !== "ctrl-" + id;
+            });
+            frame.src = url;
+            closeSheet();
+        }
+
+        // Mobile-friendly defaults once a template loads
+        frame.addEventListener("load", () => {
+            setTimeout(() => {
+                if (activeId === "plush") {
+                    pushConfig({ coverage: "full", preset: "glyph", src: "" });
+                } else if (activeId === "terra-dusk") {
+                    const size = Math.min(360, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.78));
+                    pushConfig({ size });
+                }
+            }, 180);
+        });
+
+        document.querySelectorAll(".dock-btn").forEach((b) => {
+            b.addEventListener("click", () => setSheetTab(b.getAttribute("data-open-tab")));
+        });
+        document.getElementById("btn-close-sheet").addEventListener("click", closeSheet);
+        document.getElementById("btn-immersive").addEventListener("click", () => setImmersive(true));
+        document.getElementById("exit-immersive").addEventListener("click", () => setImmersive(false));
+        document.querySelectorAll(".tpl-card").forEach((card) => {
+            card.addEventListener("click", () => selectTemplate(card));
+        });
+
+        // Plush customize bindings
+        document.getElementById("plush-photo-input").addEventListener("change", (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = () => pushConfig({ preset: "custom", src: String(reader.result || "") });
+            reader.readAsDataURL(f);
+        });
+        document.querySelectorAll("[data-plush-preset]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-plush-preset]").forEach((x) => x.classList.toggle("active", x === b));
+                const p = b.getAttribute("data-plush-preset");
+                pushConfig({ preset: p, src: p === "brand" ? BRAND_SRC : "" });
+            });
+        });
+        document.getElementById("m-plush-fur").addEventListener("input", (e) => pushConfig({ furColor: e.target.value }));
+        document.getElementById("m-plush-bg").addEventListener("input", (e) => pushConfig({ background: e.target.value }));
+        document.getElementById("m-plush-len").addEventListener("input", (e) => {
+            document.getElementById("o-plush-len").textContent = e.target.value;
+            pushConfig({ fur: { length: Number(e.target.value) } });
+        });
+        document.getElementById("m-plush-str").addEventListener("input", (e) => {
+            document.getElementById("o-plush-str").textContent = e.target.value;
+            pushConfig({ rs: { strength: Number(e.target.value) } });
+        });
+
+        // Sunset Meadow bindings
+        document.getElementById("m-sm-time").addEventListener("input", (e) => {
+            const v = Number(e.target.value);
+            const h = Math.floor(v) % 24, m = Math.round((v - Math.floor(v)) * 60) % 60;
+            document.getElementById("o-sm-time").textContent = String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+            pushConfig({ day: { cycle: false, time: v } });
+        });
+        document.getElementById("m-sm-flw").addEventListener("input", (e) => {
+            document.getElementById("o-sm-flw").textContent = e.target.value;
+            pushConfig({ flowers: Number(e.target.value) });
+        });
+        document.getElementById("m-sm-wind").addEventListener("input", (e) => {
+            document.getElementById("o-sm-wind").textContent = e.target.value;
+            pushConfig({ wind: Number(e.target.value) });
+        });
+        document.getElementById("m-sm-top").addEventListener("input", (e) => pushConfig({ sky: { top: e.target.value } }));
+        document.getElementById("m-sm-hor").addEventListener("input", (e) => pushConfig({ sky: { horizon: e.target.value } }));
+
+        // Rain Puddle bindings
+        document.getElementById("m-rp-base").addEventListener("input", (e) => pushConfig({ baseColor: e.target.value }));
+        document.getElementById("m-rp-acc").addEventListener("input", (e) => pushConfig({ accentColor: e.target.value }));
+        document.getElementById("m-rp-rain").addEventListener("input", (e) => {
+            document.getElementById("o-rp-rain").textContent = e.target.value + "%";
+            pushConfig({ rain: Number(e.target.value) });
+        });
+        document.getElementById("m-rp-cov").addEventListener("input", (e) => {
+            document.getElementById("o-rp-cov").textContent = e.target.value + "%";
+            pushConfig({ puddles: { coverage: Number(e.target.value) } });
+        });
+        document.getElementById("m-rp-rip").addEventListener("input", (e) => {
+            document.getElementById("o-rp-rip").textContent = e.target.value + "%";
+            pushConfig({ cursor: { ripple: Number(e.target.value) } });
+        });
+
+        // Meadow Sundown bindings
+        document.querySelectorAll("[data-ms-season]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-ms-season]").forEach((x) => x.classList.toggle("active", x === b));
+                pushConfig({ season: b.getAttribute("data-ms-season") });
+            });
+        });
+        document.querySelectorAll("[data-ms-weather]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-ms-weather]").forEach((x) => x.classList.toggle("active", x === b));
+                pushConfig({ weather: { kind: b.getAttribute("data-ms-weather") } });
+            });
+        });
+        document.querySelectorAll("[data-ms-veh]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-ms-veh]").forEach((x) => x.classList.toggle("active", x === b));
+                const v = b.getAttribute("data-ms-veh");
+                pushConfig(v === "none" ? { vehicle: { show: false } } : { vehicle: { show: true, type: v } });
+            });
+        });
+        document.getElementById("m-ms-day").addEventListener("input", (e) => {
+            const v = Number(e.target.value);
+            document.getElementById("o-ms-day").textContent = v < 0.5 ? "Noon" : v < 1.5 ? "Golden Hour" : v < 2.4 ? "Dusk" : "Night";
+            pushConfig({ day: { cycle: false, progress: v } });
+        });
+
+        // Angler Pond bindings
+        document.getElementById("m-ap-koi").addEventListener("input", (e) => {
+            document.getElementById("o-ap-koi").textContent = e.target.value;
+            pushConfig({ koi: Number(e.target.value) });
+        });
+        document.getElementById("m-ap-spd").addEventListener("input", (e) => {
+            document.getElementById("o-ap-spd").textContent = Number(e.target.value).toFixed(1);
+            pushConfig({ koiSpeed: Number(e.target.value) });
+        });
+        document.getElementById("m-ap-rip").addEventListener("input", (e) => {
+            document.getElementById("o-ap-rip").textContent = Number(e.target.value).toFixed(1);
+            pushConfig({ water: { ripples: Number(e.target.value) } });
+        });
+
+        // Terra Dusk bindings
+        document.querySelectorAll("[data-td-sun]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-td-sun]").forEach((x) => x.classList.toggle("active", x === b));
+                pushConfig({ sun: b.getAttribute("data-td-sun") });
+            });
+        });
+        document.getElementById("m-td-spd").addEventListener("input", (e) => {
+            document.getElementById("o-td-spd").textContent = Number(e.target.value).toFixed(1);
+            pushConfig({ speed: Number(e.target.value) });
+        });
+        document.getElementById("m-td-cld").addEventListener("input", (e) => {
+            document.getElementById("o-td-cld").textContent = e.target.value;
+            pushConfig({ look: { clouds: Number(e.target.value) } });
+        });
+        document.getElementById("m-td-lgt").addEventListener("input", (e) => {
+            document.getElementById("o-td-lgt").textContent = e.target.value;
+            pushConfig({ look: { lights: Number(e.target.value) } });
+        });
+        document.getElementById("m-td-atmo").addEventListener("input", (e) => pushConfig({ look: { atmosphere: e.target.value } }));
+        document.getElementById("m-td-bg").addEventListener("input", (e) => pushConfig({ background: e.target.value }));
+
+        // Portfolio Desk bindings
+        document.getElementById("pd-badge-input").addEventListener("change", (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => pushConfig({ badgeImage: String(r.result || "") });
+            r.readAsDataURL(f);
+        });
+        document.getElementById("pd-avatar-input").addEventListener("change", (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => pushConfig({ avatarImage: String(r.result || "") });
+            r.readAsDataURL(f);
+        });
+        document.querySelectorAll("[data-m-pd-status]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-m-pd-status]").forEach((x) => x.classList.toggle("active", x === b));
+                pushConfig({ status: b.getAttribute("data-m-pd-status") });
+            });
+        });
+        document.getElementById("m-pd-strap").addEventListener("input", (e) => pushConfig({ strapColor: e.target.value }));
+        document.getElementById("m-pd-acc").addEventListener("input", (e) => pushConfig({ accentColor: e.target.value }));
+
+        // Set Phone Wallpaper (native Android PixelCopy bridge)
+        document.querySelectorAll("[data-set-wp]").forEach((b) => {
+            b.addEventListener("click", () => {
+                const target = Number(b.getAttribute("data-set-wp"));
+                if (window.AndroidBridge && window.AndroidBridge.setWallpaper) {
+                    closeSheet();
+                    document.body.classList.add("capturing");
+                    setTimeout(() => {
+                        window.AndroidBridge.setWallpaper(target);
+                        setTimeout(() => document.body.classList.remove("capturing"), 350);
+                    }, 160);
+                } else {
+                    alert("Open inside the Android APK to set your phone's wallpaper directly.");
+                }
+            });
+        });
+
+        // Android hardware Back button handler
+        window.__onAndroidBack = function () {
+            if (openTab) { closeSheet(); return true; }
+            if (immersive) { setImmersive(false); return true; }
+            return false;
+        };
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plush Tile — Full Cover Interactive Fur</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <!-- Full-cover interactive WebGL2 plush background -->
+    <main id="plush-root" class="plush-root" aria-label="Interactive plush fur surface">
+        <canvas id="plush-canvas" class="plush-canvas"></canvas>
+        <div id="webgl-fallback" class="webgl-fallback" hidden>
+            <p>WebGL 2 is required to render the interactive plush fur.</p>
+        </div>
+    </main>
+
+    <!-- Drag-and-drop image overlay -->
+    <div id="drop-overlay" class="drop-overlay" aria-hidden="true">
+        <div class="drop-card">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>Drop an image to weave into the plush fur</span>
+        </div>
+    </div>
+
+    <!-- Floating minimal controls (collapsed by default so full-cover background is unobstructed) -->
+    <aside class="controls-dock" aria-label="Plush appearance controls">
+        <section id="controls-panel" class="controls-panel" hidden>
+            <header class="panel-header">
+                <span class="panel-title">Plush Surface</span>
+                <div class="panel-header-actions">
+                    <button id="btn-replay" class="icon-btn" type="button" title="Replay grow-in animation" aria-label="Replay grow-in animation">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="1 4 1 10 7 10" />
+                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                        </svg>
+                    </button>
+                    <button id="btn-reset" class="text-btn" type="button">Reset</button>
+                    <button id="btn-close" class="icon-btn" type="button" title="Close controls" aria-label="Close controls">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="panel-body">
+                <!-- Layout mode -->
+                <div class="control-group">
+                    <label class="group-label">Coverage</label>
+                    <div class="segmented" role="group" aria-label="Coverage mode">
+                        <button type="button" class="seg-btn active" data-coverage="full">Full Cover</button>
+                        <button type="button" class="seg-btn" data-coverage="tile">Studio Tile</button>
+                    </div>
+                </div>
+
+                <!-- Artwork upload & presets -->
+                <div class="control-group">
+                    <label class="group-label">Artwork</label>
+                    <div class="btn-row">
+                        <label class="upload-btn" for="file-upload">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                            </svg>
+                            <span>Upload Image</span>
+                        </label>
+                        <input id="file-upload" type="file" accept="image/*" hidden />
+                    </div>
+                    <div class="segmented segmented-3" role="group" aria-label="Artwork preset">
+                        <button type="button" class="seg-btn active" data-preset="brand">Default</button>
+                        <button type="button" class="seg-btn" data-preset="glyph">Envelope</button>
+                        <button type="button" class="seg-btn" data-preset="plain">Plain</button>
+                    </div>
+                </div>
+
+                <!-- Artwork framing -->
+                <div class="control-group">
+                    <label class="group-label">Artwork Fit</label>
+                    <div class="segmented" role="group" aria-label="Artwork fit">
+                        <button type="button" class="seg-btn active" data-fit="contain">Contain</button>
+                        <button type="button" class="seg-btn" data-fit="cover">Cover</button>
+                    </div>
+                </div>
+
+                <div class="slider-row">
+                    <div class="slider-head">
+                        <label for="ctrl-art-size">Artwork Size</label>
+                        <output id="out-art-size" for="ctrl-art-size">72%</output>
+                    </div>
+                    <input id="ctrl-art-size" type="range" min="15" max="100" step="1" value="72" />
+                </div>
+
+                <!-- Colors -->
+                <div class="color-row">
+                    <label class="color-field">
+                        <span>Fur Color</span>
+                        <input id="ctrl-fur-color" type="color" value="#F3EDE4" />
+                    </label>
+                    <label class="color-field">
+                        <span>Studio BG</span>
+                        <input id="ctrl-bg-color" type="color" value="#000000" />
+                    </label>
+                </div>
+
+                <!-- Hair flow -->
+                <div class="control-group">
+                    <label class="group-label">Hair Flow</label>
+                    <div class="segmented segmented-3" role="group" aria-label="Hair flow direction">
+                        <button type="button" class="seg-btn active" data-flow="art">Art Edges</button>
+                        <button type="button" class="seg-btn" data-flow="radial">Radial</button>
+                        <button type="button" class="seg-btn" data-flow="down">Down</button>
+                    </div>
+                </div>
+
+                <!-- Fur tuning sliders -->
+                <div class="slider-row">
+                    <div class="slider-head">
+                        <label for="ctrl-density">Density</label>
+                        <output id="out-density" for="ctrl-density">5</output>
+                    </div>
+                    <input id="ctrl-density" type="range" min="1" max="10" step="0.5" value="5" />
+                </div>
+
+                <div class="slider-row">
+                    <div class="slider-head">
+                        <label for="ctrl-length">Hair Length</label>
+                        <output id="out-length" for="ctrl-length">6</output>
+                    </div>
+                    <input id="ctrl-length" type="range" min="1" max="10" step="0.5" value="6" />
+                </div>
+
+                <div class="slider-row">
+                    <div class="slider-head">
+                        <label for="ctrl-frizz">Frizz</label>
+                        <output id="out-frizz" for="ctrl-frizz">6</output>
+                    </div>
+                    <input id="ctrl-frizz" type="range" min="0" max="10" step="0.5" value="6" />
+                </div>
+
+                <div class="slider-row">
+                    <div class="slider-head">
+                        <label for="ctrl-breeze">Breeze</label>
+                        <output id="out-breeze" for="ctrl-breeze">2</output>
+                    </div>
+                    <input id="ctrl-breeze" type="range" min="0" max="10" step="0.5" value="2" />
+                </div>
+
+                <div class="slider-row">
+                    <div class="slider-head">
+                        <label for="ctrl-strength">Touch Parting</label>
+                        <output id="out-strength" for="ctrl-strength">6</output>
+                    </div>
+                    <input id="ctrl-strength" type="range" min="0" max="10" step="0.5" value="6" />
+                </div>
+
+                <div class="slider-row">
+                    <div class="slider-head">
+                        <label for="ctrl-parallax">Parallax Lean</label>
+                        <output id="out-parallax" for="ctrl-parallax">4</output>
+                    </div>
+                    <input id="ctrl-parallax" type="range" min="0" max="10" step="0.5" value="4" />
+                </div>
+            </div>
+        </section>
+
+        <button id="btn-toggle-panel" class="fab-pill" type="button" aria-expanded="false" aria-controls="controls-panel">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="21" x2="4" y2="14" />
+                <line x1="4" y1="10" x2="4" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12" y2="3" />
+                <line x1="20" y1="21" x2="20" y2="16" />
+                <line x1="20" y1="12" x2="20" y2="3" />
+                <line x1="1" y1="14" x2="7" y2="14" />
+                <line x1="9" y1="8" x2="15" y2="8" />
+                <line x1="17" y1="16" x2="23" y2="16" />
+            </svg>
+            <span>Customize</span>
+        </button>
+    </aside>
+
+    <script src="script.js" defer></script>
+</body>
+</html>

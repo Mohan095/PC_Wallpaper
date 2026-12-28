@@ -1,0 +1,1312 @@
+"""
+Plush Live Wallpaper — Windows 11 Desktop Wallpaper Application
+Supports Windows 11 24H2 / 25H2 / 26H2 (Raised Desktop Progman layering)
+as well as classic Windows 10 / 11 <= 23H2 (WorkerW), with live desktop
+cursor fur-parting, battery-saver auto-pause, System Tray controls, and
+a real-time Plush Studio customization window.
+"""
+
+from __future__ import annotations
+
+import ctypes
+from ctypes import wintypes
+import http.server
+import json
+import mimetypes
+import os
+from pathlib import Path
+import socketserver
+import sys
+import threading
+import time
+import urllib.parse
+import winreg
+
+from PIL import Image, ImageDraw
+import pystray
+import webview
+
+# ── Paths & constants ──────────────────────────────────────────────────────
+
+IS_FROZEN = bool(getattr(sys, "frozen", False))
+APP_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
+DATA_DIR = (
+    Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "PlushLiveWallpaperData"
+    if IS_FROZEN
+    else APP_DIR
+)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+SETTINGS_PATH = DATA_DIR / "settings.json"
+CACHE_DIR = DATA_DIR / ".webview_cache"
+ICON_PATH = APP_DIR / "plush_icon.ico"
+
+APP_NAME = "PlushLiveWallpaper"
+WALLPAPER_TITLE = "PlushLiveWallpaperHost_3D"
+STUDIO_TITLE = "Plush Wallpaper Studio"
+MUTEX_NAME = "Local\\PlushLiveWallpaperSingleInstanceMutex_v1"
+
+DEFAULT_BRAND_SRC = (
+    "https://cdn.brandfetch.io/idGP0S1Jjj/theme/dark/symbol.svg?c=1dxbfHSJFAPEGdCLU4o5B"
+)
+
+TEMPLATE_URLS = {
+    "plush": "/index.html?wallpaper=1",
+    "sunset-meadow": "/templates/sunset-meadow.html?wallpaper=1",
+    "rain-puddle": "/templates/rain-puddle.html?wallpaper=1",
+    "meadow-sundown": "/templates/meadow-sundown.html?wallpaper=1",
+    "angler-pond": "/templates/angler-pond.html?wallpaper=1",
+    "terra-dusk": "/templates/terra-dusk.html?wallpaper=1",
+    "portfolio-desk": "/templates/portfolio-desk.html?wallpaper=1",
+}
+
+TEMPLATE_STATE_KEYS = {
+    "plush": "plush",
+    "sunset-meadow": "sunsetMeadow",
+    "rain-puddle": "rainPuddle",
+    "meadow-sundown": "meadowSundown",
+    "angler-pond": "anglerPond",
+    "terra-dusk": "terraDusk",
+    "portfolio-desk": "portfolioDesk",
+}
+
+DEFAULT_STATE = {
+    "activeTemplate": "plush",
+    "screenStyle": "monitor",
+    "paused": False,
+    "cursorTracking": True,
+    "autoPause": True,
+    "spanMonitors": False,
+    "customImagePath": "",
+    "portfolioAvatarPath": "",
+    "portfolioBadgePath": "",
+    "plush": {
+        "coverage": "full",
+        "preset": "brand",
+        "src": DEFAULT_BRAND_SRC,
+        "background": "#000000",
+        "furColor": "#F3EDE4",
+        "scale": 115,
+        "radius": 0,
+        "puff": 5,
+        "breeze": 2,
+        "art": {"fit": "contain", "size": 72, "offsetY": 0},
+        "fur": {"density": 5, "length": 6, "lift": 5, "frizz": 6, "flow": "art"},
+        "pl": {"x": 0, "y": 0, "angle": 0, "tilt": 0},
+        "en": {"animate": True, "delay": 0.1, "duration": 1.6},
+        "rs": {"reach": 5, "strength": 6, "parallax": 4},
+    },
+    "sunsetMeadow": {
+        "cloudDirection": "right",
+        "cloudSpeed": 3,
+        "flowers": 3.7,
+        "grass": 5,
+        "horizon": 50,
+        "seed": 7,
+        "voxelSize": 10,
+        "depthBlur": 4.9,
+        "haze": 5,
+        "hover": 10,
+        "wind": 10,
+        "speed": 10,
+        "sky": {"top": "#E2A8AE", "horizon": "#F8A68E", "glow": "#FFCB8C"},
+        "day": {"cycle": False, "time": 18, "length": 90},
+    },
+    "rainPuddle": {
+        "background": "#000000",
+        "baseColor": "#03661A",
+        "accentColor": "#FFFFFF",
+        "rain": 100,
+        "speed": 100,
+        "tilt": 25,
+        "puddles": {"coverage": 62, "scale": 170, "reflection": 150},
+        "drops": {"ripples": 100, "streaks": 70},
+        "cursor": {"reach": 54, "ripple": 100, "glow": 60},
+    },
+    "meadowSundown": {
+        "season": "summer",
+        "weather": {"kind": "clear", "rain": 100, "snow": 100, "leafFall": 100},
+        "grass": {"height": 100, "density": 100},
+        "vehicle": {"show": True, "type": "van", "body": "#7fbad0", "carPaint": "#c4573a", "bikePaint": "#a8322b", "lights": "auto", "headColor": "#fff0d7"},
+        "sky": {"exposure": 100, "haze": 100, "stars": 100},
+        "interaction": {"brush": 5, "spring": 5, "gusts": True},
+        "day": {"progress": 1.0, "cycle": False, "length": 90},
+        "wind": {"strength": 5, "direction": 51.5},
+    },
+    "anglerPond": {
+        "koi": 9,
+        "koiSpeed": 0.53,
+        "background": "#7fb9ab",
+        "dock": True,
+        "angler": True,
+        "fishing": True,
+        "biteAfter": 20,
+        "lilyPads": True,
+        "leaves": True,
+        "water": {"ripples": 1, "glints": 1, "crests": 1, "shimmer": 1, "drips": True, "dripEvery": 5, "kisses": True, "tint": "#ffffff", "crestColor": "#f7fdfc", "sunColor": "#fffcf3"},
+        "shadows": {"strength": 1, "softness": 2.4, "color": "#83a9bc"},
+        "colors": {"brightness": 1, "warmth": 0, "saturation": 1},
+        "touch": {"follow": True, "wake": 1, "splash": True, "strength": 1, "push": 1, "shy": 1},
+    },
+    "terraDusk": {
+        "background": "#02040A",
+        "stars": 5,
+        "size": 620,
+        "drag": True,
+        "hover": 6.8,
+        "sun": "cursor",
+        "sunAngle": 181,
+        "daylight": 87,
+        "speed": 9.4,
+        "map": "",
+        "look": {"clouds": 5, "lights": 5, "atmosphere": "#4F9BFF"},
+    },
+    "portfolioDesk": {
+        "theme": "dark",
+        "background": "#000000",
+        "name": "Mohan",
+        "role": "3D Creative Developer & UI Designer",
+        "bio": "Crafting real-time WebGL shaders, interactive 3D wallpapers, and tactile desktop & mobile experiences.",
+        "location": "India",
+        "badgeId": "ID · 0421",
+        "status": "online",
+        "avatarImage": "",
+        "badgeImage": "",
+        "strapColor": "#28C840",
+        "cardColor": "#0E0E0E",
+        "accentColor": "#0A0A0A",
+        "bookSpeed": 50,
+        "autoFlip": True,
+        "lanyardGravity": 50,
+        "lanyardDamping": 50,
+        "lanyardSpeed": 50,
+    },
+}
+
+# ── Win32 API setup (64-bit safe) ──────────────────────────────────────────
+
+user32 = ctypes.windll.user32
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+dwmapi = ctypes.windll.dwmapi
+
+kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
+kernel32.CreateMutexW.restype = wintypes.HANDLE
+
+LONG_PTR = ctypes.c_ssize_t
+ULONG_PTR = ctypes.c_size_t
+
+GWL_STYLE = -16
+GWL_EXSTYLE = -20
+
+WS_CHILD = 0x40000000
+WS_VISIBLE = 0x10000000
+WS_CLIPSIBLINGS = 0x04000000
+WS_CLIPCHILDREN = 0x02000000
+WS_POPUP = 0x80000000
+WS_CAPTION = 0x00C00000
+WS_BORDER = 0x00800000
+WS_DLGFRAME = 0x00400000
+WS_SYSMENU = 0x00080000
+WS_THICKFRAME = 0x00040000
+WS_MINIMIZEBOX = 0x00020000
+WS_MAXIMIZEBOX = 0x00010000
+
+WS_EX_DLGMODALFRAME = 0x00000001
+WS_EX_TOOLWINDOW = 0x00000080
+WS_EX_WINDOWEDGE = 0x00000100
+WS_EX_CLIENTEDGE = 0x00000200
+WS_EX_APPWINDOW = 0x00040000
+WS_EX_LAYERED = 0x00080000
+WS_EX_NOREDIRECTIONBITMAP = 0x00200000
+WS_EX_NOACTIVATE = 0x08000000
+
+LWA_ALPHA = 0x00000002
+SMTO_NORMAL = 0x0000
+
+SWP_NOSIZE = 0x0001
+SWP_NOMOVE = 0x0002
+SWP_NOZORDER = 0x0004
+SWP_NOACTIVATE = 0x0010
+SWP_FRAMECHANGED = 0x0020
+SWP_SHOWWINDOW = 0x0040
+
+SW_HIDE = 0
+SW_SHOWNOACTIVATE = 4
+
+SM_CXSCREEN = 0
+SM_CYSCREEN = 1
+SM_XVIRTUALSCREEN = 76
+SM_YVIRTUALSCREEN = 77
+SM_CXVIRTUALSCREEN = 78
+SM_CYVIRTUALSCREEN = 79
+
+SPI_GETDESKWALLPAPER = 0x0073
+SPI_SETDESKWALLPAPER = 0x0014
+SPIF_SENDCHANGE = 0x0002
+
+RDW_INVALIDATE = 0x0001
+RDW_ERASE = 0x0004
+RDW_ALLCHILDREN = 0x0080
+RDW_UPDATENOW = 0x0100
+
+DWMWA_CLOAKED = 14
+DWMWA_USE_IMMERSIVE_DARK_MODE = 20
+
+user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+user32.FindWindowW.restype = wintypes.HWND
+
+user32.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
+user32.FindWindowExW.restype = wintypes.HWND
+
+user32.SetParent.argtypes = [wintypes.HWND, wintypes.HWND]
+user32.SetParent.restype = wintypes.HWND
+
+user32.GetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int]
+user32.GetWindowLongPtrW.restype = LONG_PTR
+
+user32.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, LONG_PTR]
+user32.SetWindowLongPtrW.restype = LONG_PTR
+
+user32.SetLayeredWindowAttributes.argtypes = [wintypes.HWND, wintypes.COLORREF, ctypes.c_ubyte, wintypes.DWORD]
+user32.SetLayeredWindowAttributes.restype = wintypes.BOOL
+
+user32.SetWindowPos.argtypes = [
+    wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT
+]
+user32.SetWindowPos.restype = wintypes.BOOL
+
+user32.SendMessageTimeoutW.argtypes = [
+    wintypes.HWND, wintypes.UINT, ULONG_PTR, LONG_PTR, wintypes.UINT, wintypes.UINT, ctypes.POINTER(ULONG_PTR)
+]
+user32.SendMessageTimeoutW.restype = LONG_PTR
+
+user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+user32.ShowWindow.restype = wintypes.BOOL
+
+user32.UpdateWindow.argtypes = [wintypes.HWND]
+user32.UpdateWindow.restype = wintypes.BOOL
+
+user32.RedrawWindow.argtypes = [wintypes.HWND, ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT]
+user32.RedrawWindow.restype = wintypes.BOOL
+
+user32.ScreenToClient.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+user32.ScreenToClient.restype = wintypes.BOOL
+
+user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+user32.GetCursorPos.restype = wintypes.BOOL
+
+user32.GetForegroundWindow.argtypes = []
+user32.GetForegroundWindow.restype = wintypes.HWND
+
+user32.IsWindowVisible.argtypes = [wintypes.HWND]
+user32.IsWindowVisible.restype = wintypes.BOOL
+
+user32.IsZoomed.argtypes = [wintypes.HWND]
+user32.IsZoomed.restype = wintypes.BOOL
+
+user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+user32.GetWindowRect.restype = wintypes.BOOL
+
+user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+user32.GetClassNameW.restype = ctypes.c_int
+
+user32.SystemParametersInfoW.argtypes = [wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT]
+user32.SystemParametersInfoW.restype = wintypes.BOOL
+
+dwmapi.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+dwmapi.DwmGetWindowAttribute.restype = ctypes.c_long
+
+dwmapi.DwmSetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+dwmapi.DwmSetWindowAttribute.restype = ctypes.c_long
+
+ENUM_WINDOWS_PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+user32.EnumWindows.argtypes = [ENUM_WINDOWS_PROC, wintypes.LPARAM]
+user32.EnumWindows.restype = wintypes.BOOL
+
+
+def enable_dpi_awareness() -> None:
+    try:
+        # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4
+        user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+    except Exception:
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        except Exception:
+            try:
+                user32.SetProcessDPIAware()
+            except Exception:
+                pass
+
+
+def get_window_class(hwnd: int) -> str:
+    if not hwnd:
+        return ""
+    buf = ctypes.create_unicode_buffer(256)
+    user32.GetClassNameW(hwnd, buf, 256)
+    return buf.value
+
+
+def get_monitor_rect(span_monitors: bool) -> tuple[int, int, int, int]:
+    if span_monitors:
+        x = user32.GetSystemMetrics(SM_XVIRTUALSCREEN)
+        y = user32.GetSystemMetrics(SM_YVIRTUALSCREEN)
+        w = user32.GetSystemMetrics(SM_CXVIRTUALSCREEN)
+        h = user32.GetSystemMetrics(SM_CYVIRTUALSCREEN)
+        return (x, y, max(1, w), max(1, h))
+    w = user32.GetSystemMetrics(SM_CXSCREEN)
+    h = user32.GetSystemMetrics(SM_CYSCREEN)
+    return (0, 0, max(1, w), max(1, h))
+
+
+def get_current_windows_wallpaper() -> str:
+    buf = ctypes.create_unicode_buffer(520)
+    if user32.SystemParametersInfoW(SPI_GETDESKWALLPAPER, 520, buf, 0):
+        return buf.value
+    return ""
+
+
+def set_dark_titlebar(hwnd: int) -> None:
+    if not hwnd:
+        return
+    try:
+        val = ctypes.c_int(1)
+        dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ctypes.byref(val), ctypes.sizeof(val))
+    except Exception:
+        pass
+
+
+def get_hwnd_from_webview(win: webview.Window, fallback_title: str) -> int:
+    try:
+        native = getattr(win, "native", None)
+        if native is not None:
+            handle = getattr(native, "Handle", None)
+            if handle is not None:
+                val = int(handle.ToInt64())
+                if val:
+                    return val
+    except Exception:
+        pass
+    return int(user32.FindWindowW(None, fallback_title) or 0)
+
+
+class Win32DesktopHost:
+    """Embeds a WebView2 window behind Windows 11/10 desktop icons."""
+
+    def __init__(self) -> None:
+        self.hwnd: int = 0
+        self.parent_hwnd: int = 0
+        self.defview_hwnd: int = 0
+        self.mode_label: str = "Windows 11 Desktop Engine"
+        self.screen_rect: tuple[int, int, int, int] = get_monitor_rect(False)
+        self.original_wallpaper: str = get_current_windows_wallpaper()
+
+    def attach(self, hwnd: int, span_monitors: bool = False) -> str:
+        self.hwnd = hwnd
+        if not hwnd:
+            return "Window handle unavailable"
+
+        progman = int(user32.FindWindowW("Progman", None) or 0)
+        if not progman:
+            return "Progman not found"
+
+        # Trigger Windows to initialize / raise the desktop WorkerW layer.
+        result = ULONG_PTR(0)
+        user32.SendMessageTimeoutW(progman, 0x052C, 0xD, 0x1, SMTO_NORMAL, 1000, ctypes.byref(result))
+        time.sleep(0.08)
+
+        defview_in_progman = int(user32.FindWindowExW(progman, 0, "SHELLDLL_DefView", None) or 0)
+        workerw_in_progman = int(user32.FindWindowExW(progman, 0, "WorkerW", None) or 0)
+        progman_ex = int(user32.GetWindowLongPtrW(progman, GWL_EXSTYLE))
+        is_raised_24h2 = bool(defview_in_progman) and (
+            bool(workerw_in_progman) or bool(progman_ex & WS_EX_NOREDIRECTIONBITMAP)
+        )
+
+        sx, sy, sw, sh = get_monitor_rect(span_monitors)
+        self.screen_rect = (sx, sy, sw, sh)
+
+        # Strip window frame & configure as non-activating desktop child window.
+        style = int(user32.GetWindowLongPtrW(hwnd, GWL_STYLE))
+        style &= ~(
+            WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX
+            | WS_SYSMENU | WS_BORDER | WS_DLGFRAME | WS_POPUP
+        )
+        style |= WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN
+        user32.SetWindowLongPtrW(hwnd, GWL_STYLE, style)
+
+        exstyle = int(user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE))
+        exstyle &= ~(WS_EX_APPWINDOW | WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE | WS_EX_DLGMODALFRAME)
+        exstyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
+
+        if is_raised_24h2:
+            # Windows 11 24H2 / 25H2 / 26H2 Raised Desktop:
+            # Must use WS_EX_LAYERED child under Progman, placed strictly below SHELLDLL_DefView.
+            exstyle |= WS_EX_LAYERED
+            user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, exstyle)
+            user32.SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA)
+
+            user32.SetParent(hwnd, progman)
+            pt = wintypes.POINT(sx, sy)
+            user32.ScreenToClient(progman, ctypes.byref(pt))
+
+            user32.SetWindowPos(
+                hwnd,
+                defview_in_progman,
+                pt.x,
+                pt.y,
+                sw,
+                sh,
+                SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
+            )
+            user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
+            user32.UpdateWindow(hwnd)
+
+            self.parent_hwnd = progman
+            self.defview_hwnd = defview_in_progman
+            self.mode_label = "Win 11 Raised Desktop (24H2+)"
+            return self.mode_label
+
+        # Classic Windows 10 / Windows 11 <= 23H2 path: attach to sibling WorkerW.
+        user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, exstyle)
+        workerw = 0
+
+        def enum_cb(top_hwnd: int, _lparam: int) -> bool:
+            nonlocal workerw
+            if user32.FindWindowExW(top_hwnd, 0, "SHELLDLL_DefView", None):
+                found = int(user32.FindWindowExW(0, top_hwnd, "WorkerW", None) or 0)
+                if found:
+                    workerw = found
+                    return False
+            return True
+
+        user32.EnumWindows(ENUM_WINDOWS_PROC(enum_cb), 0)
+        target_parent = workerw or progman
+
+        user32.SetParent(hwnd, target_parent)
+        pt = wintypes.POINT(sx, sy)
+        user32.ScreenToClient(target_parent, ctypes.byref(pt))
+
+        user32.SetWindowPos(
+            hwnd,
+            0,
+            pt.x,
+            pt.y,
+            sw,
+            sh,
+            SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
+        )
+        user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
+        user32.UpdateWindow(hwnd)
+
+        self.parent_hwnd = target_parent
+        self.defview_hwnd = 0
+        self.mode_label = "Windows Desktop (WorkerW)"
+        return self.mode_label
+
+    def update_bounds(self, span_monitors: bool) -> None:
+        if not self.hwnd or not self.parent_hwnd:
+            return
+        sx, sy, sw, sh = get_monitor_rect(span_monitors)
+        if (sx, sy, sw, sh) == self.screen_rect:
+            return
+        self.screen_rect = (sx, sy, sw, sh)
+        pt = wintypes.POINT(sx, sy)
+        user32.ScreenToClient(self.parent_hwnd, ctypes.byref(pt))
+        insert_after = self.defview_hwnd if self.defview_hwnd else 0
+        flags = SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED
+        if not self.defview_hwnd:
+            flags |= SWP_NOZORDER
+        user32.SetWindowPos(self.hwnd, insert_after, pt.x, pt.y, sw, sh, flags)
+
+    def detach_and_restore(self) -> None:
+        if self.hwnd:
+            try:
+                user32.ShowWindow(self.hwnd, SW_HIDE)
+                user32.SetParent(self.hwnd, 0)
+            except Exception:
+                pass
+        if self.parent_hwnd:
+            try:
+                user32.RedrawWindow(
+                    self.parent_hwnd,
+                    None,
+                    None,
+                    RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW,
+                )
+            except Exception:
+                pass
+        if self.original_wallpaper and os.path.exists(self.original_wallpaper):
+            try:
+                user32.SystemParametersInfoW(
+                    SPI_SETDESKWALLPAPER, 0, self.original_wallpaper, SPIF_SENDCHANGE
+                )
+            except Exception:
+                pass
+
+
+def is_desktop_occluded(ignore_hwnds: set[int], monitor_rect: tuple[int, int, int, int]) -> bool:
+    """Returns True when another visible, non-cloaked app covers the desktop."""
+    fg = int(user32.GetForegroundWindow() or 0)
+    if not fg or fg in ignore_hwnds:
+        return False
+    cls = get_window_class(fg)
+    if cls in ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow"):
+        return False
+    if not user32.IsWindowVisible(fg):
+        return False
+    cloaked = ctypes.c_int(0)
+    if dwmapi.DwmGetWindowAttribute(fg, DWMWA_CLOAKED, ctypes.byref(cloaked), ctypes.sizeof(cloaked)) == 0:
+        if cloaked.value != 0:
+            return False
+    if user32.IsZoomed(fg):
+        return True
+    rect = wintypes.RECT()
+    if user32.GetWindowRect(fg, ctypes.byref(rect)):
+        mx, my, mw, mh = monitor_rect
+        w = max(0, min(rect.right, mx + mw) - max(rect.left, mx))
+        h = max(0, min(rect.bottom, my + mh) - max(rect.top, my))
+        if mw > 0 and mh > 0 and (w * h) >= 0.92 * (mw * mh):
+            return True
+    return False
+
+
+# ── Startup Registry helpers ───────────────────────────────────────────────
+
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+
+
+def get_startup_enabled() -> bool:
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_READ) as key:
+            winreg.QueryValueEx(key, APP_NAME)
+            return True
+    except FileNotFoundError:
+        return False
+    except Exception:
+        return False
+
+
+def set_startup_enabled(enable: bool) -> bool:
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            if enable:
+                if IS_FROZEN:
+                    cmd = f'"{sys.executable}" --minimized'
+                else:
+                    pythonw = Path(sys.executable).with_name("pythonw.exe")
+                    exe = str(pythonw if pythonw.exists() else Path(sys.executable))
+                    cmd = f'"{exe}" "{APP_DIR / "wallpaper_app.py"}" --minimized'
+                winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, cmd)
+            else:
+                try:
+                    winreg.DeleteValue(key, APP_NAME)
+                except FileNotFoundError:
+                    pass
+        return get_startup_enabled()
+    except Exception:
+        return get_startup_enabled()
+
+
+# ── Local asset HTTP server (serves d:\3D + local custom image) ────────────
+
+class LocalAssetServer:
+    def __init__(self, directory: Path) -> None:
+        self.directory = directory
+        self.custom_image_path: str = ""
+        self.custom_image_rev: int = 0
+        self.slot_images: dict[str, str] = {}
+        self.httpd: socketserver.TCPServer | None = None
+        self.port: int = 0
+        self._thread: threading.Thread | None = None
+
+    def set_custom_image(self, file_path: str) -> str:
+        self.custom_image_path = file_path
+        self.custom_image_rev += 1
+        return f"http://127.0.0.1:{self.port}/__custom_image?v={self.custom_image_rev}"
+
+    def set_slot_image(self, slot: str, file_path: str) -> str:
+        self.slot_images[slot] = file_path
+        self.custom_image_rev += 1
+        return f"http://127.0.0.1:{self.port}/__slot_image?slot={urllib.parse.quote(slot)}&v={self.custom_image_rev}"
+
+    def start(self) -> int:
+        server_ref = self
+
+        class Handler(http.server.SimpleHTTPRequestHandler):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, directory=str(server_ref.directory), **kwargs)
+
+            def log_message(self, format: str, *args) -> None:
+                return
+
+            def do_GET(self) -> None:
+                parsed = urllib.parse.urlparse(self.path)
+                if parsed.path in ("/__custom_image", "/__slot_image"):
+                    if parsed.path == "/__custom_image":
+                        path = server_ref.custom_image_path
+                    else:
+                        qs = urllib.parse.parse_qs(parsed.query)
+                        slot = (qs.get("slot") or [""])[0]
+                        path = server_ref.slot_images.get(slot, "")
+                    if path and os.path.isfile(path):
+                        ctype, _ = mimetypes.guess_type(path)
+                        ctype = ctype or "application/octet-stream"
+                        try:
+                            data = Path(path).read_bytes()
+                            self.send_response(200)
+                            self.send_header("Content-Type", ctype)
+                            self.send_header("Content-Length", str(len(data)))
+                            self.send_header("Cache-Control", "no-store")
+                            self.send_header("Access-Control-Allow-Origin", "*")
+                            self.end_headers()
+                            self.wfile.write(data)
+                            return
+                        except Exception:
+                            pass
+                    self.send_error(404)
+                    return
+                super().do_GET()
+
+        class ReusableTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+            allow_reuse_address = True
+            daemon_threads = True
+
+        self.httpd = ReusableTCPServer(("127.0.0.1", 0), Handler)
+        self.port = self.httpd.server_address[1]
+        self._thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self._thread.start()
+        return self.port
+
+    def stop(self) -> None:
+        if self.httpd:
+            try:
+                self.httpd.shutdown()
+                self.httpd.server_close()
+            except Exception:
+                pass
+
+
+# ── Tray icon generator ────────────────────────────────────────────────────
+
+def create_tray_image() -> Image.Image:
+    size = 64
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle((4, 4, size - 4, size - 4), radius=15, fill=(243, 237, 228, 255), outline=(40, 35, 32, 255), width=3)
+    draw.rounded_rectangle((12, 24, 22, 50), radius=4, fill=(31, 95, 230, 255))
+    draw.rounded_rectangle((42, 24, 52, 50), radius=4, fill=(30, 165, 42, 255))
+    draw.line([(17, 23), (32, 36), (47, 23)], fill=(235, 28, 26, 255), width=8, joint="curve")
+    draw.line([(39, 30), (47, 23)], fill=(247, 176, 12, 255), width=8)
+    try:
+        if not ICON_PATH.exists():
+            img.save(ICON_PATH, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+    except Exception:
+        pass
+    return img
+
+
+# ── Persistent settings helpers ────────────────────────────────────────────
+
+def deep_merge(target: dict, patch: dict) -> dict:
+    for k, v in patch.items():
+        if isinstance(v, dict) and isinstance(target.get(k), dict):
+            deep_merge(target[k], v)
+        else:
+            target[k] = v
+    return target
+
+
+def load_settings() -> dict:
+    state = json.loads(json.dumps(DEFAULT_STATE))
+    if SETTINGS_PATH.exists():
+        try:
+            saved = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+            if isinstance(saved, dict):
+                deep_merge(state, saved)
+        except Exception:
+            pass
+    return state
+
+
+def save_settings(state: dict) -> None:
+    try:
+        SETTINGS_PATH.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+class StudioBridge:
+    """Clean JS-exposed API surface for the Studio window (no ctypes/server attrs exposed)."""
+
+    def __init__(self, ctrl: PlushWallpaperController) -> None:
+        self._ctrl = ctrl
+
+    def get_state(self) -> dict:
+        return self._ctrl.get_state()
+
+    def set_template(self, template_id: str) -> dict:
+        return self._ctrl.set_template(template_id)
+
+    def set_screen_style(self, style: str) -> dict:
+        return self._ctrl.set_screen_style(style)
+
+    def update_template_config(self, template_id: str, patch: dict) -> dict:
+        return self._ctrl.update_template_config(template_id, patch)
+
+    def reset_template(self, template_id: str) -> dict:
+        return self._ctrl.reset_template(template_id)
+
+    def update_plush(self, patch: dict) -> dict:
+        return self._ctrl.update_template_config("plush", patch)
+
+    def set_preset(self, preset: str) -> dict:
+        return self._ctrl.set_preset(preset)
+
+    def pick_image(self) -> dict:
+        return self._ctrl.pick_image()
+
+    def pick_portfolio_image(self, slot: str) -> dict:
+        return self._ctrl.pick_portfolio_image(slot)
+
+    def toggle_pause(self) -> dict:
+        return self._ctrl.toggle_pause()
+
+    def replay(self) -> None:
+        self._ctrl.replay()
+
+    def reattach(self) -> dict:
+        return self._ctrl.reattach()
+
+    def update_app_option(self, key: str, value: bool) -> dict:
+        return self._ctrl.update_app_option(key, value)
+
+    def set_startup(self, enabled: bool) -> dict:
+        return self._ctrl.set_startup(enabled)
+
+    def reset_defaults(self) -> dict:
+        return self._ctrl.reset_defaults()
+
+    def quit_app(self) -> None:
+        threading.Thread(target=self._ctrl.quit_app, daemon=True).start()
+
+
+# ── Main Application Controller ────────────────────────────────────────────
+
+class PlushWallpaperController:
+    def __init__(self, start_minimized: bool = False) -> None:
+        self.start_minimized = start_minimized
+        self.state = load_settings()
+        self.server = LocalAssetServer(APP_DIR)
+        self.port = self.server.start()
+        self.desktop = Win32DesktopHost()
+
+        self.wallpaper_win: webview.Window | None = None
+        self.studio_win: webview.Window | None = None
+        self.wallpaper_hwnd: int = 0
+        self.studio_hwnd: int = 0
+        self.tray_icon: pystray.Icon | None = None
+
+        self._stop_event = threading.Event()
+        self._quitting = False
+        self._wallpaper_ready = False
+        self._eval_lock = threading.Lock()
+        self._effective_paused = False
+
+        # Restore custom image endpoint if saved and still present on disk.
+        custom_path = self.state.get("customImagePath", "")
+        if custom_path and os.path.isfile(custom_path) and self.state["plush"].get("preset") == "custom":
+            self.state["plush"]["src"] = self.server.set_custom_image(custom_path)
+        elif self.state["plush"].get("preset") == "custom":
+            self.state["plush"]["preset"] = "brand"
+            self.state["plush"]["src"] = DEFAULT_BRAND_SRC
+
+        # Restore Portfolio Desk uploaded avatar & ID badge photos across restarts.
+        av_path = self.state.get("portfolioAvatarPath", "")
+        if av_path and os.path.isfile(av_path):
+            self.state["portfolioDesk"]["avatarImage"] = self.server.set_slot_image("avatar", av_path)
+        else:
+            self.state["portfolioDesk"]["avatarImage"] = ""
+
+        bg_path = self.state.get("portfolioBadgePath", "")
+        if bg_path and os.path.isfile(bg_path):
+            self.state["portfolioDesk"]["badgeImage"] = self.server.set_slot_image("badge", bg_path)
+        else:
+            self.state["portfolioDesk"]["badgeImage"] = ""
+
+    def public_state(self) -> dict:
+        custom_path = self.state.get("customImagePath", "")
+        return {
+            "activeTemplate": self.state.get("activeTemplate", "plush"),
+            "screenStyle": self.state.get("screenStyle", "monitor"),
+            "paused": bool(self.state.get("paused", False)),
+            "cursorTracking": bool(self.state.get("cursorTracking", True)),
+            "autoPause": bool(self.state.get("autoPause", True)),
+            "spanMonitors": bool(self.state.get("spanMonitors", False)),
+            "startWithWindows": get_startup_enabled(),
+            "hostMode": self.desktop.mode_label,
+            "customImageName": os.path.basename(custom_path) if custom_path else "",
+            "portfolioAvatarName": os.path.basename(self.state.get("portfolioAvatarPath", "")) if self.state.get("portfolioAvatarPath") else "",
+            "portfolioBadgeName": os.path.basename(self.state.get("portfolioBadgePath", "")) if self.state.get("portfolioBadgePath") else "",
+            "plush": self.state["plush"],
+            "sunsetMeadow": self.state["sunsetMeadow"],
+            "rainPuddle": self.state["rainPuddle"],
+            "meadowSundown": self.state["meadowSundown"],
+            "anglerPond": self.state["anglerPond"],
+            "terraDusk": self.state["terraDusk"],
+            "portfolioDesk": self.state["portfolioDesk"],
+        }
+
+    def eval_wallpaper(self, script: str) -> None:
+        if not self._wallpaper_ready or not self.wallpaper_win or self._quitting:
+            return
+        if not self._eval_lock.acquire(blocking=False):
+            return
+        try:
+            self.wallpaper_win.evaluate_js(script)
+        except Exception:
+            pass
+        finally:
+            self._eval_lock.release()
+
+    def push_active_config(self) -> None:
+        tpl = self.state.get("activeTemplate", "plush")
+        key = TEMPLATE_STATE_KEYS.get(tpl, "plush")
+        payload = json.dumps(self.state[key])
+        self.eval_wallpaper(
+            f"(window.WallpaperAPI || window.PlushAPI) && (window.WallpaperAPI || window.PlushAPI).setConfig({payload});"
+        )
+
+    def push_plush_config(self) -> None:
+        self.push_active_config()
+
+    def notify_studio(self) -> None:
+        if not self.studio_win or self._quitting:
+            return
+        try:
+            payload = json.dumps(self.public_state())
+            self.studio_win.evaluate_js(
+                f"window.__refreshStudioState && window.__refreshStudioState({payload});"
+            )
+        except Exception:
+            pass
+
+    # ── JS API exposed to Studio window ──
+
+    def get_state(self) -> dict:
+        return self.public_state()
+
+    def set_screen_style(self, style: str) -> dict:
+        style = "mobile" if style == "mobile" else "monitor"
+        self.state["screenStyle"] = style
+        save_settings(self.state)
+        if self.studio_win and not self._quitting:
+            try:
+                if style == "mobile":
+                    self.studio_win.resize(420, 740)
+                else:
+                    self.studio_win.resize(960, 760)
+            except Exception:
+                pass
+        return self.public_state()
+
+    def set_template(self, template_id: str) -> dict:
+        if template_id not in TEMPLATE_URLS:
+            return self.public_state()
+        if self.state.get("activeTemplate") != template_id:
+            self.state["activeTemplate"] = template_id
+            save_settings(self.state)
+            self._wallpaper_ready = False
+            if self.wallpaper_win and not self._quitting:
+                url = f"http://127.0.0.1:{self.port}{TEMPLATE_URLS[template_id]}"
+                try:
+                    self.wallpaper_win.load_url(url)
+                except Exception:
+                    pass
+        return self.public_state()
+
+    def update_template_config(self, template_id: str, patch: dict) -> dict:
+        key = TEMPLATE_STATE_KEYS.get(template_id)
+        if key and isinstance(patch, dict):
+            deep_merge(self.state[key], patch)
+            save_settings(self.state)
+            if self.state.get("activeTemplate") == template_id:
+                self.push_active_config()
+        return self.public_state()
+
+    def reset_template(self, template_id: str) -> dict:
+        key = TEMPLATE_STATE_KEYS.get(template_id)
+        if key:
+            fresh = json.loads(json.dumps(DEFAULT_STATE))
+            self.state[key] = fresh[key]
+            if template_id == "plush":
+                self.state["customImagePath"] = ""
+            elif template_id == "portfolio-desk":
+                self.state["portfolioAvatarPath"] = ""
+                self.state["portfolioBadgePath"] = ""
+            save_settings(self.state)
+            if self.state.get("activeTemplate") == template_id:
+                self.push_active_config()
+        return self.public_state()
+
+    def update_plush(self, patch: dict) -> dict:
+        return self.update_template_config("plush", patch)
+
+    def set_preset(self, preset: str) -> dict:
+        self.state["plush"]["preset"] = preset
+        if preset == "brand":
+            self.state["plush"]["src"] = DEFAULT_BRAND_SRC
+        elif preset in ("glyph", "plain"):
+            self.state["plush"]["src"] = ""
+        save_settings(self.state)
+        self.push_plush_config()
+        return self.public_state()
+
+    def pick_image(self) -> dict:
+        if not self.studio_win:
+            return self.public_state()
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        result = self.studio_win.create_file_dialog(
+            dialog_type,
+            allow_multiple=False,
+            file_types=("Image Files (*.png;*.jpg;*.jpeg;*.webp;*.svg;*.bmp;*.gif)", "All Files (*.*)"),
+        )
+        if result and len(result) > 0:
+            chosen = result[0]
+            if os.path.isfile(chosen):
+                self.state["customImagePath"] = chosen
+                self.state["plush"]["preset"] = "custom"
+                self.state["plush"]["src"] = self.server.set_custom_image(chosen)
+                save_settings(self.state)
+                self.push_plush_config()
+        return self.public_state()
+
+    def pick_portfolio_image(self, slot: str) -> dict:
+        if not self.studio_win or slot not in ("avatar", "badge"):
+            return self.public_state()
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        result = self.studio_win.create_file_dialog(
+            dialog_type,
+            allow_multiple=False,
+            file_types=("Image Files (*.png;*.jpg;*.jpeg;*.webp;*.svg;*.bmp;*.gif)", "All Files (*.*)"),
+        )
+        if result and len(result) > 0:
+            chosen = result[0]
+            if os.path.isfile(chosen):
+                url = self.server.set_slot_image(slot, chosen)
+                if slot == "avatar":
+                    self.state["portfolioAvatarPath"] = chosen
+                    self.state["portfolioDesk"]["avatarImage"] = url
+                else:
+                    self.state["portfolioBadgePath"] = chosen
+                    self.state["portfolioDesk"]["badgeImage"] = url
+                save_settings(self.state)
+                if self.state.get("activeTemplate") == "portfolio-desk":
+                    self.push_active_config()
+        return self.public_state()
+
+    def toggle_pause(self) -> dict:
+        self.state["paused"] = not bool(self.state.get("paused", False))
+        save_settings(self.state)
+        self._apply_pause_state(self.state["paused"])
+        return self.public_state()
+
+    def replay(self) -> None:
+        self.eval_wallpaper("window.PlushAPI && window.PlushAPI.replay();")
+
+    def reattach(self) -> dict:
+        if self.wallpaper_win:
+            hwnd = get_hwnd_from_webview(self.wallpaper_win, WALLPAPER_TITLE)
+            if hwnd:
+                self.wallpaper_hwnd = hwnd
+                self.desktop.attach(hwnd, bool(self.state.get("spanMonitors", False)))
+        return self.public_state()
+
+    def update_app_option(self, key: str, value: bool) -> dict:
+        if key in ("cursorTracking", "autoPause", "spanMonitors"):
+            self.state[key] = bool(value)
+            save_settings(self.state)
+            if key == "spanMonitors":
+                self.desktop.update_bounds(self.state["spanMonitors"])
+            if key == "cursorTracking" and not value:
+                self.eval_wallpaper("window.PlushAPI && window.PlushAPI.setPointer(0.5, 0.5, false);")
+        return self.public_state()
+
+    def set_startup(self, enabled: bool) -> dict:
+        set_startup_enabled(bool(enabled))
+        return self.public_state()
+
+    def reset_defaults(self) -> dict:
+        fresh = json.loads(json.dumps(DEFAULT_STATE))
+        self.state["plush"] = fresh["plush"]
+        self.state["customImagePath"] = ""
+        save_settings(self.state)
+        self.push_plush_config()
+        return self.public_state()
+
+    def show_studio(self) -> None:
+        if self.studio_win and not self._quitting:
+            try:
+                self.studio_win.show()
+                self.studio_win.restore()
+                if self.studio_hwnd:
+                    set_dark_titlebar(self.studio_hwnd)
+                self.notify_studio()
+            except Exception:
+                pass
+
+    def quit_app(self) -> None:
+        if self._quitting:
+            return
+        self._quitting = True
+        self._stop_event.set()
+        if self.tray_icon:
+            try:
+                self.tray_icon.stop()
+            except Exception:
+                pass
+        self.desktop.detach_and_restore()
+        self.server.stop()
+        for w in (self.studio_win, self.wallpaper_win):
+            if w:
+                try:
+                    w.destroy()
+                except Exception:
+                    pass
+
+    # ── Background desktop cursor + battery auto-pause loop ──
+
+    def _apply_pause_state(self, should_pause: bool) -> None:
+        if should_pause == self._effective_paused:
+            return
+        self._effective_paused = should_pause
+        val = "true" if should_pause else "false"
+        self.eval_wallpaper(f"window.PlushAPI && window.PlushAPI.setPaused({val});")
+
+    def _background_loop(self) -> None:
+        last_pt = (-9999, -9999)
+        last_over = False
+        bounds_tick = 0
+        pt = wintypes.POINT()
+
+        while not self._stop_event.is_set():
+            if not self._wallpaper_ready:
+                time.sleep(0.15)
+                continue
+
+            bounds_tick += 1
+            if bounds_tick >= 90:  # Check display resolution changes ~every 2s
+                bounds_tick = 0
+                self.desktop.update_bounds(bool(self.state.get("spanMonitors", False)))
+
+            manual_pause = bool(self.state.get("paused", False))
+            occluded = False
+            if not manual_pause and bool(self.state.get("autoPause", True)):
+                ignore = {self.wallpaper_hwnd, self.studio_hwnd, self.desktop.parent_hwnd, self.desktop.defview_hwnd}
+                occluded = is_desktop_occluded(ignore, self.desktop.screen_rect)
+
+            should_pause = manual_pause or occluded
+            self._apply_pause_state(should_pause)
+
+            if should_pause:
+                if last_over:
+                    last_over = False
+                    self.eval_wallpaper("window.PlushAPI && window.PlushAPI.setPointer(0.5, 0.5, false);")
+                time.sleep(0.25)
+                continue
+
+            if bool(self.state.get("cursorTracking", True)):
+                if user32.GetCursorPos(ctypes.byref(pt)):
+                    sx, sy, sw, sh = self.desktop.screen_rect
+                    inside = (sx <= pt.x <= sx + sw) and (sy <= pt.y <= sy + sh)
+                    if inside:
+                        if (pt.x, pt.y) != last_pt or not last_over:
+                            last_pt = (pt.x, pt.y)
+                            last_over = True
+                            u = (pt.x - sx) / max(1, sw)
+                            v = (pt.y - sy) / max(1, sh)
+                            self.eval_wallpaper(
+                                f"window.PlushAPI && window.PlushAPI.setPointer({u:.4f}, {v:.4f}, true);"
+                            )
+                    elif last_over:
+                        last_over = False
+                        self.eval_wallpaper("window.PlushAPI && window.PlushAPI.setPointer(0.5, 0.5, false);")
+
+            time.sleep(0.025)  # ~40Hz smooth cursor tracking with negligible CPU use
+
+    # ── System Tray setup ──
+
+    def _start_tray(self) -> None:
+        def make_switch(tid: str):
+            return lambda _i, _m: (self.set_template(tid), self.notify_studio())
+
+        def make_checked(tid: str):
+            return lambda _item: self.state.get("activeTemplate", "plush") == tid
+
+        templates_menu = pystray.Menu(
+            pystray.MenuItem("Plush Fur", make_switch("plush"), checked=make_checked("plush")),
+            pystray.MenuItem("Still Sunset Meadow", make_switch("sunset-meadow"), checked=make_checked("sunset-meadow")),
+            pystray.MenuItem("Rain Puddle", make_switch("rain-puddle"), checked=make_checked("rain-puddle")),
+            pystray.MenuItem("Meadow Sundown", make_switch("meadow-sundown"), checked=make_checked("meadow-sundown")),
+            pystray.MenuItem("Angler Pond", make_switch("angler-pond"), checked=make_checked("angler-pond")),
+            pystray.MenuItem("Terra Dusk", make_switch("terra-dusk"), checked=make_checked("terra-dusk")),
+            pystray.MenuItem("Portfolio Desk", make_switch("portfolio-desk"), checked=make_checked("portfolio-desk")),
+        )
+        style_menu = pystray.Menu(
+            pystray.MenuItem(
+                "Monitor Screen Style",
+                lambda _i, _m: (self.set_screen_style("monitor"), self.notify_studio()),
+                checked=lambda _item: self.state.get("screenStyle", "monitor") != "mobile",
+            ),
+            pystray.MenuItem(
+                "Mobile Screen Style",
+                lambda _i, _m: (self.set_screen_style("mobile"), self.notify_studio()),
+                checked=lambda _item: self.state.get("screenStyle", "monitor") == "mobile",
+            ),
+        )
+        menu = pystray.Menu(
+            pystray.MenuItem("Open Plush Studio", lambda _i, _m: self.show_studio(), default=True),
+            pystray.MenuItem("Templates", templates_menu),
+            pystray.MenuItem("Studio Screen Style", style_menu),
+            pystray.MenuItem("Upload ID Badge Photo...", lambda _i, _m: (self.show_studio(), self.pick_portfolio_image("badge"), self.notify_studio())),
+            pystray.MenuItem("Choose Custom Image...", lambda _i, _m: (self.show_studio(), self.pick_image())),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem(
+                "Pause Wallpaper",
+                lambda _i, _m: (self.toggle_pause(), self.notify_studio()),
+                checked=lambda _item: bool(self.state.get("paused", False)),
+            ),
+            pystray.MenuItem("Replay Animation", lambda _i, _m: self.replay()),
+            pystray.MenuItem("Re-Attach to Desktop", lambda _i, _m: (self.reattach(), self.notify_studio())),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem(
+                "Start with Windows",
+                lambda _i, _m: (self.set_startup(not get_startup_enabled()), self.notify_studio()),
+                checked=lambda _item: get_startup_enabled(),
+            ),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Stop & Restore Wallpaper", lambda _i, _m: self.quit_app()),
+        )
+        self.tray_icon = pystray.Icon(APP_NAME, create_tray_image(), "Plush Live Wallpaper", menu)
+        threading.Thread(target=self.tray_icon.run, daemon=True).start()
+
+    # ── Launch ──
+
+    def run(self) -> None:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        _, _, sw, sh = get_monitor_rect(bool(self.state.get("spanMonitors", False)))
+
+        active_tpl = self.state.get("activeTemplate", "plush")
+        if active_tpl not in TEMPLATE_URLS:
+            active_tpl = "plush"
+            self.state["activeTemplate"] = "plush"
+        wallpaper_url = f"http://127.0.0.1:{self.port}{TEMPLATE_URLS[active_tpl]}"
+        studio_url = f"http://127.0.0.1:{self.port}/studio.html"
+
+        self.wallpaper_win = webview.create_window(
+            WALLPAPER_TITLE,
+            wallpaper_url,
+            width=sw,
+            height=sh,
+            x=0,
+            y=0,
+            frameless=True,
+            easy_drag=False,
+            resizable=False,
+            background_color="#000000",
+        )
+
+        is_mobile_style = self.state.get("screenStyle", "monitor") == "mobile"
+        studio_w, studio_h = (420, 740) if is_mobile_style else (960, 760)
+
+        self.studio_win = webview.create_window(
+            STUDIO_TITLE,
+            studio_url,
+            width=studio_w,
+            height=studio_h,
+            min_size=(380, 540),
+            resizable=True,
+            hidden=self.start_minimized,
+            background_color="#0c0c10",
+            js_api=StudioBridge(self),
+        )
+
+        def on_wallpaper_loaded() -> None:
+            self._wallpaper_ready = True
+            self.push_active_config()
+            if self.state.get("paused", False):
+                self._apply_pause_state(True)
+            # Re-apply once more shortly after module scripts settle.
+            def _late_sync() -> None:
+                time.sleep(0.3)
+                if self._wallpaper_ready and not self._quitting:
+                    self.push_active_config()
+            threading.Thread(target=_late_sync, daemon=True).start()
+
+        def on_studio_closing() -> bool:
+            if self._quitting:
+                return True
+            if self.studio_win:
+                self.studio_win.hide()
+            return False
+
+        self.wallpaper_win.events.loaded += on_wallpaper_loaded
+        self.studio_win.events.closing += on_studio_closing
+
+        def on_webview_started() -> None:
+            # Wait briefly for WinForms handles to settle, then attach to Windows 11 desktop.
+            time.sleep(0.35)
+            for _ in range(25):
+                hwnd = get_hwnd_from_webview(self.wallpaper_win, WALLPAPER_TITLE)
+                if hwnd:
+                    self.wallpaper_hwnd = hwnd
+                    break
+                time.sleep(0.1)
+
+            if self.wallpaper_hwnd:
+                self.desktop.attach(self.wallpaper_hwnd, bool(self.state.get("spanMonitors", False)))
+
+            self.studio_hwnd = get_hwnd_from_webview(self.studio_win, STUDIO_TITLE)
+            if self.studio_hwnd:
+                set_dark_titlebar(self.studio_hwnd)
+
+            self.notify_studio()
+            self._start_tray()
+            threading.Thread(target=self._background_loop, daemon=True).start()
+
+        webview.start(
+            func=on_webview_started,
+            gui="edgechromium",
+            private_mode=False,
+            storage_path=str(CACHE_DIR),
+        )
+
+
+def acquire_single_instance() -> int | None:
+    ctypes.set_last_error(0)
+    handle = kernel32.CreateMutexW(None, False, MUTEX_NAME)
+    if not handle:
+        return None
+    if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+        return None
+    return handle
+
+
+def main() -> None:
+    enable_dpi_awareness()
+    mutex = acquire_single_instance()
+    if mutex is None:
+        # Already running: bring existing Studio window forward if possible.
+        existing = user32.FindWindowW(None, STUDIO_TITLE)
+        if existing:
+            user32.ShowWindow(existing, 9)  # SW_RESTORE
+            user32.SetForegroundWindow(existing)
+        return
+
+    start_minimized = "--minimized" in sys.argv
+    app = PlushWallpaperController(start_minimized=start_minimized)
+    try:
+        app.run()
+    finally:
+        app.quit_app()
+
+
+if __name__ == "__main__":
+    main()

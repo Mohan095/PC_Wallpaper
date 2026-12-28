@@ -1,0 +1,15 @@
+# Local caches & Python bytecode
+__pycache__/
+*.py[cod]
+.webview_cache/
+settings.json
+.vscode/
+
+# Build caches & intermediate outputs
+win-build/
+android-app/build/
+android-app/app/src/main/assets/www/
+android-app/*.keystore
+PlushLiveWallpaper.apk
+*.idsig
+python-*-embed-*.zip

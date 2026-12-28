@@ -1,0 +1,104 @@
+======================================================================
+   PLUSH 3D LIVE WALLPAPER — ALL-DEVICE INSTALLATION GUIDE
+======================================================================
+
+All 7 Interactive 3D Templates Included (100% Offline):
+  1. Plush Fur            (WebGL 2 Kajiya-Kay interactive fur + custom photo)
+  2. Still Sunset Meadow  (Three.js voxel sunset meadow + 24h cycle)
+  3. Rain Puddle          (WebGL rain-slicked reflections + cursor ripples)
+  4. Meadow Sundown       (3D rolling hills, oak tree, van/car/bike, 4 seasons)
+  5. Angler Pond          (9 swimming koi, wave ripples, lily pads & angler)
+  6. Terra Dusk           (Orbital Earth with offline NASA day/night/cloud maps)
+  7. Portfolio Desk       (Dark Black & Light White bento, Status Dot Picker,
+                           3D Bookshelf Skills & Swinging Lanyard ID Badge)
+
+
+----------------------------------------------------------------------
+OPTION 1: INSTALL ON ANY NEW WINDOWS 10 / 11 LAPTOP
+          (NO Python, NO Node.js, NO pip, NO Internet Needed!)
+----------------------------------------------------------------------
+File to copy:
+  D:\PlushLiveWallpaper_Windows_Package.zip   (29.5 MB)
+  (or the folder: D:\PlushLiveWallpaper_Package)
+
+Steps:
+  1. Copy "PlushLiveWallpaper_Windows_Package.zip" to the new laptop
+     using a USB drive, WhatsApp, or Google Drive.
+  2. Right-click the ZIP file -> click "Extract All..." -> click "Extract".
+  3. Open the extracted "PlushLiveWallpaper_Package" folder.
+  4. Double-click "Install on This Laptop.bat".
+  5. Wait 3-5 seconds:
+     - All bundled packages & signed Python 3.12 runtime install automatically.
+     - Desktop & Start Menu shortcuts ("Plush Live Wallpaper") are created.
+     - Registered in Windows Settings -> Apps -> Installed apps.
+     - Plush Wallpaper Studio launches automatically!
+
+Run without installing (USB / Portable mode):
+  - Double-click "Run Portable.bat" inside the folder.
+
+How to switch Monitor / Mobile style in Studio:
+  - Click "Monitor" or "Mobile" at the top-right of Plush Wallpaper Studio.
+
+How to upload your photo to the ID Badge (Portfolio Desk):
+  - In Studio -> Customize -> Portfolio Desk -> click "Upload ID Badge Photo..."
+  - Or right-click the Plush icon in the Windows System Tray (bottom-right)
+    -> click "Upload ID Badge Photo...".
+
+How to uninstall:
+  - Open Windows Settings -> Apps -> Installed apps -> "Plush Live Wallpaper"
+    -> click "Uninstall".
+
+
+----------------------------------------------------------------------
+OPTION 2: INSTALL ON ANY ANDROID PHONE OR TABLET (APK)
+----------------------------------------------------------------------
+File to copy:
+  D:\app.apk   (11.0 MB)   (also at D:\3D\app.apk)
+
+Steps:
+  1. Copy "app.apk" to your Android phone or tablet (USB, WhatsApp,
+     Nearby Share, or Google Drive).
+  2. Open File Manager / Downloads on your phone and tap "app.apk".
+  3. If Android asks "Install unknown apps", tap Settings -> Allow -> Back.
+  4. Tap "Install", then tap "Open" to launch "Plush 3D".
+  5. Use the bottom bar:
+     - Templates : Switch between all 7 live 3D scenes.
+     - Customize : Adjust sliders, colors, and upload photos from your phone.
+     - Wallpaper : Set Home Screen, Lock Screen, or Both directly!
+
+
+----------------------------------------------------------------------
+OPTION 3: COPY-PASTE SINGLE FILE — ANY PC, MAC, ANDROID, OR IPHONE
+          (NO Install, NO Server, NO Internet!)
+----------------------------------------------------------------------
+File to copy:
+  D:\Plush3D_SingleFile.html   (413 KB)   (also at D:\3D\Plush3D_SingleFile.html)
+
+Steps:
+  1. Copy "Plush3D_SingleFile.html" to ANY device (Windows, Mac, Linux,
+     Chromebook, Android, iPhone, or iPad).
+  2. Double-click or open it in Chrome, Edge, or Safari.
+  3. Everything works offline immediately — including the "Upload ID Photo"
+     button and drag-and-drop photo upload onto the swinging ID badge.
+
+
+----------------------------------------------------------------------
+OPTION 4: RUN LIVE IN BROWSER (PC & MOBILE ON SAME WI-FI)
+----------------------------------------------------------------------
+On this PC (when local server is running):
+  - PC Gallery (Monitor & Mobile frames): http://localhost:8080/gallery.html
+  - Mobile Fullscreen PWA on Phone Wi-Fi: http://192.168.1.5:8080/mobile.html
+    (On Android Chrome or iPhone Safari, tap Share / Menu -> "Add to Home Screen")
+
+To start the web server anytime manually on a PC with Python:
+  python -m http.server 8080 --bind 0.0.0.0 --directory D:\3D
+
+
+----------------------------------------------------------------------
+DEVELOPER REBUILD COMMANDS (INSIDE D:\3D ON THIS PC)
+----------------------------------------------------------------------
+  - Update this PC's installed app     : Double-click "Install App.bat"
+  - Rebuild Android APK (app.apk)      : Double-click "Build APK.bat"
+  - Rebuild New-Laptop Windows Package : python build_portable_package.py
+  - Rebuild Single-File HTML           : python build_single_html.py
+======================================================================

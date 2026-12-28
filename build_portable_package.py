@@ -163,6 +163,10 @@ def main() -> None:
         winreg.SetValueEx(key, "NoRepair", 0, winreg.REG_DWORD, 1)
         winreg.SetValueEx(key, "EstimatedSize", 0, winreg.REG_DWORD, size_kb)
 
+    # Enable automatic wallpaper launch whenever Windows starts up (after shutdown / reboot)
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as rk:
+        winreg.SetValueEx(rk, "PlushLiveWallpaper", 0, winreg.REG_SZ, f'"{pythonw}" "{app_script}" --minimized')
+
     print("Installed successfully! Launching Plush Live Wallpaper...")
     subprocess.Popen([str(pythonw), str(app_script)], cwd=str(app_dir))
     try:

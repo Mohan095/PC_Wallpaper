@@ -369,6 +369,12 @@ user32.GetForegroundWindow.restype = wintypes.HWND
 user32.IsWindowVisible.argtypes = [wintypes.HWND]
 user32.IsWindowVisible.restype = wintypes.BOOL
 
+user32.IsWindow.argtypes = [wintypes.HWND]
+user32.IsWindow.restype = wintypes.BOOL
+
+user32.GetParent.argtypes = [wintypes.HWND]
+user32.GetParent.restype = wintypes.HWND
+
 user32.IsZoomed.argtypes = [wintypes.HWND]
 user32.IsZoomed.restype = wintypes.BOOL
 
@@ -606,6 +612,40 @@ class Win32DesktopHost:
         self.mode_label: str = "Windows 11 Desktop Engine"
         self.screen_rect: tuple[int, int, int, int] = get_monitor_rect(False)
         self.original_wallpaper: str = get_current_windows_wallpaper()
+
+    def wait_for_desktop_ready(self, timeout: float = 15.0) -> None:
+        """Wait for Windows Explorer (Progman + SHELLDLL_DefView) to finish initializing after boot."""
+        deadline = time.time() + max(0.5, timeout)
+        while time.time() < deadline:
+            progman = int(user32.FindWindowW("Progman", None) or 0)
+            if progman:
+                defview = int(user32.FindWindowExW(progman, 0, "SHELLDLL_DefView", None) or 0)
+                if defview:
+                    return
+                # Also check WorkerW hosts (Windows 10 / 11 23H2)
+                found_dv = False
+
+                def _cb(top_hwnd: int, _lp: int) -> bool:
+                    nonlocal found_dv
+                    if user32.FindWindowExW(top_hwnd, 0, "SHELLDLL_DefView", None):
+                        found_dv = True
+                        return False
+                    return True
+
+                user32.EnumWindows(ENUM_WINDOWS_PROC(_cb), 0)
+                if found_dv:
+                    return
+            time.sleep(0.35)
+
+    def ensure_attached(self, span_monitors: bool = False) -> None:
+        """Re-attach automatically if Explorer restarted or desktop layering reset after boot/sleep."""
+        if not self.hwnd:
+            return
+        parent_ok = bool(self.parent_hwnd and user32.IsWindow(self.parent_hwnd))
+        cur_parent = int(user32.GetParent(self.hwnd) or 0)
+        visible = bool(user32.IsWindowVisible(self.hwnd))
+        if not parent_ok or cur_parent != self.parent_hwnd or not visible:
+            self.attach(self.hwnd, span_monitors)
 
     def attach(self, hwnd: int, span_monitors: bool = False) -> str:
         self.hwnd = hwnd
@@ -1110,15 +1150,22 @@ class PlushWallpaperController:
         return self.public_state()
 
     def set_screen_style(self, style: str) -> dict:
-        style = "mobile" if style == "mobile" else "monitor"
+        valid = {"pc", "laptop", "tablet", "mobile", "monitor"}
+        style = style if style in valid else "laptop"
+        if style == "monitor":
+            style = "pc"
         self.state["screenStyle"] = style
         save_settings(self.state)
         if self.studio_win and not self._quitting:
+            sizes = {
+                "pc": (1140, 780),
+                "laptop": (960, 720),
+                "tablet": (720, 820),
+                "mobile": (420, 740),
+            }
+            w, h = sizes.get(style, (960, 720))
             try:
-                if style == "mobile":
-                    self.studio_win.resize(420, 740)
-                else:
-                    self.studio_win.resize(960, 760)
+                self.studio_win.resize(w, h)
             except Exception:
                 pass
         return self.public_state()
@@ -1308,9 +1355,11 @@ class PlushWallpaperController:
                 continue
 
             bounds_tick += 1
-            if bounds_tick >= 90:  # Check display resolution changes ~every 2s
+            if bounds_tick >= 90:  # Check display resolution & desktop layering ~every 2s
                 bounds_tick = 0
-                self.desktop.update_bounds(bool(self.state.get("spanMonitors", False)))
+                span = bool(self.state.get("spanMonitors", False))
+                self.desktop.ensure_attached(span)
+                self.desktop.update_bounds(span)
 
             manual_pause = bool(self.state.get("paused", False))
             occluded = False
@@ -1371,14 +1420,24 @@ class PlushWallpaperController:
         )
         style_menu = pystray.Menu(
             pystray.MenuItem(
-                "Monitor Screen Style",
-                lambda _i, _m: (self.set_screen_style("monitor"), self.notify_studio()),
-                checked=lambda _item: self.state.get("screenStyle", "monitor") != "mobile",
+                "PC / Monitor Style",
+                lambda _i, _m: (self.set_screen_style("pc"), self.notify_studio()),
+                checked=lambda _item: self.state.get("screenStyle", "laptop") in ("pc", "monitor"),
             ),
             pystray.MenuItem(
-                "Mobile Screen Style",
+                "Laptop Style",
+                lambda _i, _m: (self.set_screen_style("laptop"), self.notify_studio()),
+                checked=lambda _item: self.state.get("screenStyle", "laptop") == "laptop",
+            ),
+            pystray.MenuItem(
+                "Tablet Style",
+                lambda _i, _m: (self.set_screen_style("tablet"), self.notify_studio()),
+                checked=lambda _item: self.state.get("screenStyle", "laptop") == "tablet",
+            ),
+            pystray.MenuItem(
+                "Mobile Style",
                 lambda _i, _m: (self.set_screen_style("mobile"), self.notify_studio()),
-                checked=lambda _item: self.state.get("screenStyle", "monitor") == "mobile",
+                checked=lambda _item: self.state.get("screenStyle", "laptop") == "mobile",
             ),
         )
         menu = pystray.Menu(
@@ -1433,8 +1492,15 @@ class PlushWallpaperController:
             background_color="#000000",
         )
 
-        is_mobile_style = self.state.get("screenStyle", "monitor") == "mobile"
-        studio_w, studio_h = (420, 740) if is_mobile_style else (960, 760)
+        screen_style = self.state.get("screenStyle", "laptop")
+        studio_sizes = {
+            "pc": (1140, 780),
+            "monitor": (1140, 780),
+            "laptop": (960, 720),
+            "tablet": (720, 820),
+            "mobile": (420, 740),
+        }
+        studio_w, studio_h = studio_sizes.get(screen_style, (960, 720))
 
         self.studio_win = webview.create_window(
             STUDIO_TITLE,
@@ -1471,7 +1537,8 @@ class PlushWallpaperController:
         self.studio_win.events.closing += on_studio_closing
 
         def on_webview_started() -> None:
-            # Wait briefly for WinForms handles to settle, then attach to Windows 11 desktop.
+            # On Windows boot (--minimized), wait for Explorer's desktop shell to finish loading.
+            self.desktop.wait_for_desktop_ready(18.0 if self.start_minimized else 3.0)
             time.sleep(0.35)
             for _ in range(25):
                 hwnd = get_hwnd_from_webview(self.wallpaper_win, WALLPAPER_TITLE)
@@ -1482,6 +1549,13 @@ class PlushWallpaperController:
 
             if self.wallpaper_hwnd:
                 self.desktop.attach(self.wallpaper_hwnd, bool(self.state.get("spanMonitors", False)))
+                if self.start_minimized:
+                    # Boot-time safety re-check in case Explorer finishes painting desktop a moment later.
+                    def _boot_recheck() -> None:
+                        time.sleep(3.5)
+                        if not self._quitting and self.wallpaper_hwnd:
+                            self.desktop.ensure_attached(bool(self.state.get("spanMonitors", False)))
+                    threading.Thread(target=_boot_recheck, daemon=True).start()
 
             self.studio_hwnd = get_hwnd_from_webview(self.studio_win, STUDIO_TITLE)
             if self.studio_hwnd:

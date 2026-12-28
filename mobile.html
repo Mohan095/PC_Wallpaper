@@ -201,14 +201,27 @@
             scrollbar-width: none;
         }
 
-        /* Template Grid inside Sheet */
+        /* Template Grid inside Sheet — Mobile (2), Tablet (3), Laptop/PC (4) */
         .tpl-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
         }
-        @media (min-width: 720px) {
-            .sheet { max-width: 640px; margin: 0 auto; }
+        @media (min-width: 640px) {
+            .sheet { max-width: 700px; margin: 0 auto; max-height: min(62vh, 520px); }
+            .dock { max-width: 500px; }
+            .tpl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+            .tpl-thumb { height: 96px; }
+        }
+        @media (min-width: 1080px) {
+            .sheet { max-width: 960px; max-height: min(68vh, 600px); }
+            .tpl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+            .tpl-thumb { height: 112px; }
+            .ctrl-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; align-items: center; }
+            .ctrl-group .action-btn, .ctrl-group .seg-row, .ctrl-group .wp-note { grid-column: 1 / -1; }
+        }
+        @media (orientation: landscape) and (max-height: 520px) {
+            .sheet { max-height: 70vh; bottom: calc(var(--safe-bottom) + 64px); }
             .tpl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
         .tpl-card {

@@ -358,7 +358,7 @@
         const py = (ptr.y - 0.5) * 2;
         const pScale = (cfg.parallax / 10) * 18;
         codeZoneEl.style.transform = `translate3d(${(-px * pScale * 0.55).toFixed(2)}px, ${(-py * pScale * 0.45).toFixed(2)}px, 0)`;
-        if (W > 820) {
+        if (W > 640) {
             heroZoneEl.style.transform = `translate3d(${(px * pScale).toFixed(2)}px, ${(py * pScale * 0.5).toFixed(2)}px, 0)`;
         } else {
             heroZoneEl.style.transform = `translateX(52%) translate3d(${(px * pScale * 0.5).toFixed(2)}px, 0, 0)`;

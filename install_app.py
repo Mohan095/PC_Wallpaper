@@ -174,11 +174,18 @@ def main() -> None:
     # 3. Register in Windows 11 Settings -> Apps -> Installed apps
     register_installed_app(INSTALL_DIR, icon_path, str(Path(sys.executable)))
 
+    # 4. Enable automatic start on Windows login (after shutdown / restart)
+    run_key = r"Software\Microsoft\Windows\CurrentVersion\Run"
+    startup_cmd = f'"{pythonw}" "{INSTALL_DIR / "wallpaper_app.py"}" --minimized'
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, run_key) as key:
+        winreg.SetValueEx(key, "PlushLiveWallpaper", 0, winreg.REG_SZ, startup_cmd)
+
     print("Installed successfully!")
     print(f"  Install folder : {INSTALL_DIR}")
     print(f"  Start Menu     : {start_lnk}")
     if desktop_lnk.exists():
         print(f"  Desktop        : {desktop_lnk}")
+    print("  Auto-Start     : Enabled (runs wallpaper automatically when laptop powers on)")
     print("  Registered in  : Windows Settings -> Apps -> Installed apps")
 
 

@@ -251,6 +251,14 @@ RDW_UPDATENOW = 0x0100
 DWMWA_CLOAKED = 14
 DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 
+WM_SETICON = 0x0080
+ICON_SMALL = 0
+ICON_BIG = 1
+GCLP_HICON = -14
+GCLP_HICONSM = -34
+IMAGE_ICON = 1
+LR_LOADFROMFILE = 0x0010
+
 user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
 user32.FindWindowW.restype = wintypes.HWND
 
@@ -278,6 +286,15 @@ user32.SendMessageTimeoutW.argtypes = [
     wintypes.HWND, wintypes.UINT, ULONG_PTR, LONG_PTR, wintypes.UINT, wintypes.UINT, ctypes.POINTER(ULONG_PTR)
 ]
 user32.SendMessageTimeoutW.restype = LONG_PTR
+
+user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, ULONG_PTR, LONG_PTR]
+user32.SendMessageW.restype = LONG_PTR
+
+user32.SetClassLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, LONG_PTR]
+user32.SetClassLongPtrW.restype = LONG_PTR
+
+user32.LoadImageW.argtypes = [wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+user32.LoadImageW.restype = wintypes.HANDLE
 
 user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.ShowWindow.restype = wintypes.BOOL
@@ -370,6 +387,64 @@ def set_dark_titlebar(hwnd: int) -> None:
     try:
         val = ctypes.c_int(1)
         dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ctypes.byref(val), ctypes.sizeof(val))
+    except Exception:
+        pass
+
+
+_STUDIO_BIG_HICON = 0
+
+
+def style_studio_window(hwnd: int, win: webview.Window | None = None) -> None:
+    """Apply dark titlebar, remove the Python snake titlebar logo, and set our custom taskbar icon."""
+    global _STUDIO_BIG_HICON
+    if not hwnd:
+        return
+    set_dark_titlebar(hwnd)
+
+    # Hide titlebar icon via WinForms Form.ShowIcon = False if available
+    if win is not None:
+        try:
+            native = getattr(win, "native", None)
+            if native is not None:
+                def _hide_icon():
+                    try:
+                        native.ShowIcon = False
+                    except Exception:
+                        pass
+                if getattr(native, "InvokeRequired", False):
+                    from System import Action
+                    native.BeginInvoke(Action(_hide_icon))
+                else:
+                    _hide_icon()
+        except Exception:
+            pass
+
+    # Remove titlebar small icon at Win32 level (WS_EX_DLGMODALFRAME + ICON_SMALL = 0)
+    try:
+        ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+        user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_DLGMODALFRAME)
+        user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, 0)
+        user32.SetClassLongPtrW(hwnd, GCLP_HICONSM, 0)
+
+        # Keep our custom Plush icon on the Windows 11 Taskbar & Alt-Tab switcher (never Python logo)
+        if ICON_PATH.exists():
+            if not _STUDIO_BIG_HICON:
+                _STUDIO_BIG_HICON = int(
+                    user32.LoadImageW(None, str(ICON_PATH), IMAGE_ICON, 48, 48, LR_LOADFROMFILE) or 0
+                )
+            if _STUDIO_BIG_HICON:
+                user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, _STUDIO_BIG_HICON)
+                user32.SetClassLongPtrW(hwnd, GCLP_HICON, _STUDIO_BIG_HICON)
+
+        user32.SetWindowPos(
+            hwnd,
+            None,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+        )
     except Exception:
         pass
 
@@ -687,19 +762,23 @@ class LocalAssetServer:
 # ── Tray icon generator ────────────────────────────────────────────────────
 
 def create_tray_image() -> Image.Image:
+    logo_png = APP_DIR / "assets" / "app_logo.png"
+    if logo_png.exists():
+        try:
+            img = Image.open(logo_png).convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
+            return img
+        except Exception:
+            pass
+    if ICON_PATH.exists():
+        try:
+            return Image.open(ICON_PATH).convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
+        except Exception:
+            pass
     size = 64
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle((4, 4, size - 4, size - 4), radius=15, fill=(243, 237, 228, 255), outline=(40, 35, 32, 255), width=3)
-    draw.rounded_rectangle((12, 24, 22, 50), radius=4, fill=(31, 95, 230, 255))
-    draw.rounded_rectangle((42, 24, 52, 50), radius=4, fill=(30, 165, 42, 255))
-    draw.line([(17, 23), (32, 36), (47, 23)], fill=(235, 28, 26, 255), width=8, joint="curve")
-    draw.line([(39, 30), (47, 23)], fill=(247, 176, 12, 255), width=8)
-    try:
-        if not ICON_PATH.exists():
-            img.save(ICON_PATH, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
-    except Exception:
-        pass
+    draw.rounded_rectangle((4, 4, size - 4, size - 4), radius=16, fill=(14, 16, 22, 255), outline=(90, 220, 255, 255), width=3)
+    draw.ellipse((18, 18, size - 18, size - 18), fill=(40, 200, 140, 255))
     return img
 
 
@@ -1047,7 +1126,7 @@ class PlushWallpaperController:
                 self.studio_win.show()
                 self.studio_win.restore()
                 if self.studio_hwnd:
-                    set_dark_titlebar(self.studio_hwnd)
+                    style_studio_window(self.studio_hwnd, self.studio_win)
                 self.notify_studio()
             except Exception:
                 pass
@@ -1265,7 +1344,7 @@ class PlushWallpaperController:
 
             self.studio_hwnd = get_hwnd_from_webview(self.studio_win, STUDIO_TITLE)
             if self.studio_hwnd:
-                set_dark_titlebar(self.studio_hwnd)
+                style_studio_window(self.studio_hwnd, self.studio_win)
 
             self.notify_studio()
             self._start_tray()
@@ -1290,6 +1369,10 @@ def acquire_single_instance() -> int | None:
 
 
 def main() -> None:
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PlushStudio.LiveWallpaper.v2")
+    except Exception:
+        pass
     enable_dpi_awareness()
     mutex = acquire_single_instance()
     if mutex is None:

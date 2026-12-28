@@ -9,10 +9,10 @@
     "theme_color": "#09090d",
     "icons": [
         {
-            "src": "assets/previews/plush.png",
-            "sizes": "720x405",
+            "src": "assets/app_logo.png",
+            "sizes": "512x512",
             "type": "image/png",
-            "purpose": "any"
+            "purpose": "any maskable"
         }
     ]
 }

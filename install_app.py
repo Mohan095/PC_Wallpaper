@@ -60,20 +60,17 @@ def ensure_icon(target_dir: Path) -> Path:
     from PIL import Image, ImageDraw
 
     ico_path = target_dir / "plush_icon.ico"
+    logo_png = SOURCE_DIR / "assets" / "app_logo.png"
+    if logo_png.exists():
+        img = Image.open(logo_png).convert("RGBA")
+        img.save(ico_path, format="ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+        return ico_path
+
     size = 256
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle(
-        (16, 16, size - 16, size - 16),
-        radius=58,
-        fill=(243, 237, 228, 255),
-        outline=(44, 38, 34, 255),
-        width=10,
-    )
-    draw.rounded_rectangle((48, 96, 88, 200), radius=16, fill=(31, 95, 230, 255))
-    draw.rounded_rectangle((168, 96, 208, 200), radius=16, fill=(30, 165, 42, 255))
-    draw.line([(68, 92), (128, 144), (188, 92)], fill=(235, 28, 26, 255), width=32, joint="curve")
-    draw.line([(156, 120), (188, 92)], fill=(247, 176, 12, 255), width=32)
+    draw.rounded_rectangle((16, 16, size - 16, size - 16), radius=58, fill=(14, 16, 22, 255), outline=(90, 220, 255, 255), width=10)
+    draw.ellipse((68, 68, size - 68, size - 68), fill=(40, 200, 140, 255))
     img.save(ico_path, format="ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     return ico_path
 

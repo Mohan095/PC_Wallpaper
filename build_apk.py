@@ -78,21 +78,15 @@ def generate_launcher_icons() -> None:
         "mipmap-xxhdpi": 144,
         "mipmap-xxxhdpi": 192,
     }
-    base_size = 512
-    img = Image.new("RGBA", (base_size, base_size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    # Soft dark plush rounded tile background + signature 4-color envelope glyph
-    draw.rounded_rectangle(
-        (24, 24, base_size - 24, base_size - 24),
-        radius=120,
-        fill=(243, 237, 228, 255),
-        outline=(36, 32, 30, 255),
-        width=18,
-    )
-    draw.rounded_rectangle((96, 192, 176, 400), radius=32, fill=(31, 95, 230, 255))
-    draw.rounded_rectangle((336, 192, 416, 400), radius=32, fill=(30, 165, 42, 255))
-    draw.line([(136, 184), (256, 288), (376, 184)], fill=(235, 28, 26, 255), width=64, joint="curve")
-    draw.line([(312, 240), (376, 184)], fill=(247, 176, 12, 255), width=64)
+    logo_png = ROOT / "assets" / "app_logo.png"
+    if logo_png.exists():
+        img = Image.open(logo_png).convert("RGBA")
+    else:
+        base_size = 512
+        img = Image.new("RGBA", (base_size, base_size), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        draw.rounded_rectangle((24, 24, base_size - 24, base_size - 24), radius=120, fill=(14, 16, 22, 255), outline=(90, 220, 255, 255), width=18)
+        draw.ellipse((136, 136, base_size - 136, base_size - 136), fill=(40, 200, 140, 255))
 
     for folder, px in densities.items():
         out_dir = RES_DIR / folder

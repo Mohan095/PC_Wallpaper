@@ -100,16 +100,14 @@
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
         }
         .brand-dot {
-            width: 22px;
-            height: 22px;
+            width: 24px;
+            height: 24px;
             border-radius: 7px;
-            background: linear-gradient(135deg, #f3ede4, #d7c7b2);
-            color: var(--ink);
-            display: grid;
-            place-items: center;
-            font-size: 11px;
-            font-weight: 800;
+            overflow: hidden;
+            display: block;
+            flex-shrink: 0;
         }
+        .brand-dot img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .top-actions {
             display: flex;
             align-items: center;
@@ -427,7 +425,7 @@
 
     <header class="topbar chrome">
         <div class="pill">
-            <span class="brand-dot">P</span>
+            <span class="brand-dot"><img src="assets/app_logo.png" alt="Logo" /></span>
             <span id="active-title">Plush Fur</span>
         </div>
         <div class="top-actions">

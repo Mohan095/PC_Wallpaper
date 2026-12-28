@@ -58,35 +58,6 @@
             align-items: center;
             gap: 8px;
         }
-        .screen-switcher {
-            display: inline-flex;
-            align-items: center;
-            gap: 2px;
-            padding: 3px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.09);
-        }
-        .screen-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            border: none;
-            border-radius: 7px;
-            background: transparent;
-            color: var(--muted);
-            font-size: 11.5px;
-            font-weight: 500;
-            padding: 5px 9px;
-            cursor: pointer;
-            transition: background 0.15s ease, color 0.15s ease;
-        }
-        .screen-btn:hover { color: var(--text); }
-        .screen-btn.active {
-            background: var(--accent);
-            color: var(--accent-ink);
-            font-weight: 600;
-        }
         .brand { display: flex; align-items: center; gap: 10px; }
         .logo-dot {
             width: 36px; height: 36px; border-radius: 10px;
@@ -355,129 +326,79 @@
         .tpl-settings[hidden] { display: none !important; }
         .footer-note { text-align: center; font-size: 11px; color: var(--muted); padding-top: 2px; }
 
-        /* ── PC / MONITOR & LAPTOP SCREEN STYLES ── */
-        body.style-pc .app { max-width: 1240px; padding: 18px 24px 24px; gap: 14px; }
-        body.style-laptop .app,
-        body.style-monitor .app { max-width: 1040px; padding: 16px 20px 22px; gap: 13px; }
-        body.style-tablet .app { max-width: 740px; padding: 16px 18px 24px; gap: 12px; }
-
-        body.style-pc .nav-tabs,
-        body.style-laptop .nav-tabs,
-        body.style-monitor .nav-tabs,
-        body.style-tablet .nav-tabs { max-width: 420px; }
-
-        body.style-pc .template-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-        body.style-laptop .template-grid,
-        body.style-monitor .template-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-        body.style-tablet .template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-
-        body.style-pc .tpl-thumb,
-        body.style-laptop .tpl-thumb,
-        body.style-monitor .tpl-thumb,
-        body.style-tablet .tpl-thumb { height: 132px; }
-
-        body.style-pc .tpl-info,
-        body.style-laptop .tpl-info,
-        body.style-monitor .tpl-info,
-        body.style-tablet .tpl-info {
+        /* ── AUTOMATIC RESPONSIVE LAYOUT FOR PC, LAPTOP, TABLET & MOBILE ── */
+        .app {
+            max-width: 1320px;
+            padding: 16px 22px 24px;
+            gap: 13px;
+        }
+        .nav-tabs { max-width: 420px; }
+        .template-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .tpl-thumb { height: 132px; }
+        .tpl-info {
             flex-direction: column;
             align-items: stretch;
             gap: 10px;
             padding: 12px 13px 13px;
         }
-        body.style-pc .tpl-apply,
-        body.style-laptop .tpl-apply,
-        body.style-monitor .tpl-apply,
-        body.style-tablet .tpl-apply { width: 100%; height: 32px; }
-
-        body.style-pc .tpl-settings,
-        body.style-laptop .tpl-settings,
-        body.style-monitor .tpl-settings,
-        body.style-tablet .tpl-settings {
+        .tpl-apply { width: 100%; height: 32px; }
+        .tpl-settings {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 14px;
             align-items: start;
         }
-        body.style-pc .tpl-settings .card,
-        body.style-laptop .tpl-settings .card,
-        body.style-monitor .tpl-settings .card,
-        body.style-tablet .tpl-settings .card { margin-top: 0 !important; }
-
-        body.style-pc #page-system,
-        body.style-laptop #page-system,
-        body.style-monitor #page-system,
-        body.style-tablet #page-system {
+        .tpl-settings .card { margin-top: 0 !important; }
+        #page-system {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 14px;
             align-items: start;
         }
-        body.style-pc #page-system .btn-danger,
-        body.style-pc #page-system .footer-note,
-        body.style-laptop #page-system .btn-danger,
-        body.style-laptop #page-system .footer-note,
-        body.style-monitor #page-system .btn-danger,
-        body.style-monitor #page-system .footer-note,
-        body.style-tablet #page-system .btn-danger,
-        body.style-tablet #page-system .footer-note { grid-column: 1 / -1; }
+        #page-system .btn-danger,
+        #page-system .footer-note { grid-column: 1 / -1; }
 
-        @media (max-width: 1040px) {
-            body.style-pc .template-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        /* Laptop screens (820px - 1119px): 3 columns */
+        @media (max-width: 1119px) {
+            .app { padding: 16px 20px 22px; }
+            .template-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
-        @media (min-width: 641px) and (max-width: 900px) {
-            body.style-pc .template-grid,
-            body.style-laptop .template-grid,
-            body.style-monitor .template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        /* Tablet screens (560px - 819px): 2 columns */
+        @media (max-width: 819px) {
+            .app { padding: 14px 16px 22px; gap: 12px; }
+            .template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .tpl-thumb { height: 124px; }
         }
-        @media (max-width: 640px) {
-            body.style-pc .app,
-            body.style-laptop .app,
-            body.style-monitor .app,
-            body.style-tablet .app { padding: 14px 14px 24px; gap: 12px; }
-            body.style-pc .template-grid,
-            body.style-laptop .template-grid,
-            body.style-monitor .template-grid,
-            body.style-tablet .template-grid,
-            body.style-pc .tpl-settings,
-            body.style-laptop .tpl-settings,
-            body.style-monitor .tpl-settings,
-            body.style-tablet .tpl-settings,
-            body.style-pc #page-system,
-            body.style-laptop #page-system,
-            body.style-monitor #page-system,
-            body.style-tablet #page-system { grid-template-columns: 1fr; }
+        /* Mobile screens (<= 559px): 1 column + floating bottom tab bar */
+        @media (max-width: 559px) {
+            .app { padding: 14px 14px 78px; gap: 11px; }
+            .template-grid,
+            .tpl-settings,
+            #page-system { grid-template-columns: 1fr; gap: 10px; }
+            .tpl-thumb { height: 116px; }
+            .nav-tabs {
+                position: fixed;
+                left: 12px;
+                right: 12px;
+                bottom: 12px;
+                z-index: 50;
+                max-width: none;
+                background: rgba(18, 18, 24, 0.92);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                backdrop-filter: blur(18px);
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+                padding: 5px;
+                border-radius: 14px;
+            }
+            .nav-tab { padding: 9px 10px; font-size: 12.5px; }
+            .brand p { display: none; }
         }
-
-        /* ── MOBILE SCREEN STYLE (compact portrait phone UI + bottom nav) ── */
-        body.style-mobile .app {
-            max-width: 430px;
-            padding: 14px 14px 78px;
-            gap: 11px;
-        }
-        body.style-mobile .template-grid { grid-template-columns: 1fr; gap: 10px; }
-        body.style-mobile .tpl-thumb { height: 116px; }
-        body.style-mobile .nav-tabs {
-            position: fixed;
-            left: 12px;
-            right: 12px;
-            bottom: 12px;
-            z-index: 50;
-            max-width: 406px;
-            margin: 0 auto;
-            background: rgba(18, 18, 24, 0.92);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            backdrop-filter: blur(18px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-            padding: 5px;
-            border-radius: 14px;
-        }
-        body.style-mobile .nav-tab { padding: 9px 10px; font-size: 12.5px; }
-        body.style-mobile .brand p { display: none; }
-        body.style-mobile .screen-btn span { display: none; }
     </style>
 </head>
-<body class="style-laptop">
+<body>
     <main class="app">
         <header class="header">
             <div class="brand">
@@ -488,24 +409,6 @@
                 </div>
             </div>
             <div class="header-right">
-                <div class="screen-switcher" role="group" aria-label="Device layout style">
-                    <button type="button" class="screen-btn" data-screen-style="pc" title="PC / Monitor Style">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                        <span>PC</span>
-                    </button>
-                    <button type="button" class="screen-btn active" data-screen-style="laptop" title="Laptop Style">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10H4V6z"/><path d="M2 18h20"/></svg>
-                        <span>Laptop</span>
-                    </button>
-                    <button type="button" class="screen-btn" data-screen-style="tablet" title="Tablet Style">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-                        <span>Tablet</span>
-                    </button>
-                    <button type="button" class="screen-btn" data-screen-style="mobile" title="Mobile Style">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-                        <span>Mobile</span>
-                    </button>
-                </div>
                 <div id="status-pill" class="status-pill">
                     <span class="status-dot"></span>
                     <span id="status-text">Active</span>
@@ -1228,13 +1131,7 @@
             currentState = state;
             const tpl = state.activeTemplate || "plush";
 
-            // Header status & device layout style (PC / Laptop / Tablet / Mobile)
-            let screenStyle = state.screenStyle || "laptop";
-            if (screenStyle === "monitor") screenStyle = "pc";
-            document.body.classList.remove("style-monitor", "style-pc", "style-laptop", "style-tablet", "style-mobile");
-            document.body.classList.add("style-" + screenStyle);
-            setActive("[data-screen-style]", "data-screen-style", screenStyle);
-
+            // Header status
             const paused = Boolean(state.paused);
             const pill = document.getElementById("status-pill");
             pill.classList.toggle("paused", paused);
@@ -1573,17 +1470,6 @@
         }
 
         function bindControls() {
-            // PC / Laptop / Tablet / Mobile screen style toggle
-            document.querySelectorAll("[data-screen-style]").forEach((b) => {
-                b.addEventListener("click", () => {
-                    const style = b.getAttribute("data-screen-style");
-                    document.body.classList.remove("style-monitor", "style-pc", "style-laptop", "style-tablet", "style-mobile");
-                    document.body.classList.add("style-" + style);
-                    setActive("[data-screen-style]", "data-screen-style", style);
-                    if (api()) api().set_screen_style(style).then(applyStateToUI);
-                });
-            });
-
             // Tabs
             document.querySelectorAll(".nav-tab").forEach((b) => {
                 b.addEventListener("click", () => switchTab(b.getAttribute("data-tab")));

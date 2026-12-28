@@ -432,6 +432,46 @@ def get_monitor_rect(span_monitors: bool) -> tuple[int, int, int, int]:
     return (0, 0, max(1, w), max(1, h))
 
 
+def get_auto_studio_rect() -> tuple[int, int, int, int]:
+    """Compute an ideal Studio window size & centered position automatically for the user's device screen."""
+    work = wintypes.RECT()
+    SPI_GETWORKAREA = 0x0030
+    if user32.SystemParametersInfoW(SPI_GETWORKAREA, 0, ctypes.byref(work), 0):
+        wx, wy = work.left, work.top
+        ww, wh = max(360, work.right - work.left), max(520, work.bottom - work.top)
+    else:
+        wx, wy = 0, 0
+        ww = max(360, user32.GetSystemMetrics(SM_CXSCREEN))
+        wh = max(520, user32.GetSystemMetrics(SM_CYSCREEN) - 48)
+
+    # Convert physical pixels to logical DIPs so pywebview's DPI-scaled window fits cleanly on 100%-200% displays
+    dpi = 96
+    try:
+        dpi = int(user32.GetDpiForSystem() or 96)
+    except Exception:
+        dpi = 96
+    scale = max(1.0, dpi / 96.0)
+    lw = ww / scale
+    lh = wh / scale
+
+    if lw >= 1650:  # Large PC / 4K / Ultrawide monitor
+        w = int(min(1240, lw * 0.72))
+        h = int(min(820, lh * 0.84))
+    elif lw >= 1100:  # Standard Laptop (13"-16")
+        w = int(min(1020, lw * 0.84))
+        h = int(min(740, lh * 0.86))
+    elif lw >= 700:  # Windows Tablet / compact screen
+        w = int(min(780, lw * 0.92))
+        h = int(min(760, lh * 0.90))
+    else:  # Narrow / portrait screen
+        w = int(max(360, lw - 24))
+        h = int(min(740, lh - 32))
+
+    x = int(wx + max(0, (ww - w * scale) * 0.5))
+    y = int(wy + max(0, (wh - h * scale) * 0.5))
+    return (x, y, max(360, w), max(500, h))
+
+
 def get_current_windows_wallpaper() -> str:
     buf = ctypes.create_unicode_buffer(520)
     if user32.SystemParametersInfoW(SPI_GETDESKWALLPAPER, 520, buf, 0):
@@ -1418,32 +1458,9 @@ class PlushWallpaperController:
             pystray.MenuItem("Moonlit Petals", make_switch("moonlit-petals"), checked=make_checked("moonlit-petals")),
             pystray.MenuItem("Clay Robot", make_switch("clay-robot"), checked=make_checked("clay-robot")),
         )
-        style_menu = pystray.Menu(
-            pystray.MenuItem(
-                "PC / Monitor Style",
-                lambda _i, _m: (self.set_screen_style("pc"), self.notify_studio()),
-                checked=lambda _item: self.state.get("screenStyle", "laptop") in ("pc", "monitor"),
-            ),
-            pystray.MenuItem(
-                "Laptop Style",
-                lambda _i, _m: (self.set_screen_style("laptop"), self.notify_studio()),
-                checked=lambda _item: self.state.get("screenStyle", "laptop") == "laptop",
-            ),
-            pystray.MenuItem(
-                "Tablet Style",
-                lambda _i, _m: (self.set_screen_style("tablet"), self.notify_studio()),
-                checked=lambda _item: self.state.get("screenStyle", "laptop") == "tablet",
-            ),
-            pystray.MenuItem(
-                "Mobile Style",
-                lambda _i, _m: (self.set_screen_style("mobile"), self.notify_studio()),
-                checked=lambda _item: self.state.get("screenStyle", "laptop") == "mobile",
-            ),
-        )
         menu = pystray.Menu(
             pystray.MenuItem("Open Plush Studio", lambda _i, _m: self.show_studio(), default=True),
             pystray.MenuItem("Templates", templates_menu),
-            pystray.MenuItem("Studio Screen Style", style_menu),
             pystray.MenuItem("Upload ID Badge Photo...", lambda _i, _m: (self.show_studio(), self.pick_portfolio_image("badge"), self.notify_studio())),
             pystray.MenuItem("Choose Custom Image...", lambda _i, _m: (self.show_studio(), self.pick_image())),
             pystray.Menu.SEPARATOR,
@@ -1492,22 +1509,16 @@ class PlushWallpaperController:
             background_color="#000000",
         )
 
-        screen_style = self.state.get("screenStyle", "laptop")
-        studio_sizes = {
-            "pc": (1140, 780),
-            "monitor": (1140, 780),
-            "laptop": (960, 720),
-            "tablet": (720, 820),
-            "mobile": (420, 740),
-        }
-        studio_w, studio_h = studio_sizes.get(screen_style, (960, 720))
+        studio_x, studio_y, studio_w, studio_h = get_auto_studio_rect()
 
         self.studio_win = webview.create_window(
             STUDIO_TITLE,
             studio_url,
             width=studio_w,
             height=studio_h,
-            min_size=(380, 540),
+            x=studio_x,
+            y=studio_y,
+            min_size=(360, 520),
             resizable=True,
             hidden=self.start_minimized,
             background_color="#0c0c10",

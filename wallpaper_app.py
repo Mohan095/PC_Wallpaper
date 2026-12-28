@@ -15,7 +15,9 @@ import json
 import mimetypes
 import os
 from pathlib import Path
+import shutil
 import socketserver
+import subprocess
 import sys
 import threading
 import time
@@ -1681,12 +1683,169 @@ def acquire_single_instance() -> int | None:
     return handle
 
 
+def _get_windows_desktop_dir() -> Path:
+    buf = ctypes.create_unicode_buffer(260)
+    if ctypes.windll.shell32.SHGetFolderPathW(0, 0x0010, 0, 0, buf) == 0 and buf.value:
+        return Path(buf.value)
+    return Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop"
+
+
+def _create_windows_shortcut(lnk_path: Path, target_exe: Path, work_dir: Path, icon_path: Path, desc: str) -> None:
+    lnk_path.parent.mkdir(parents=True, exist_ok=True)
+    esc = lambda s: str(s).replace("'", "''")
+    ps = (
+        "$ws = New-Object -ComObject WScript.Shell; "
+        f"$sc = $ws.CreateShortcut('{esc(lnk_path)}'); "
+        f"$sc.TargetPath = '{esc(target_exe)}'; "
+        f"$sc.WorkingDirectory = '{esc(work_dir)}'; "
+        f"$sc.IconLocation = '{esc(icon_path)},0'; "
+        f"$sc.Description = '{esc(desc)}'; "
+        "$sc.Save();"
+    )
+    subprocess.run(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+        capture_output=True,
+        creationflags=0x08000000,
+    )
+
+
+def _run_self_uninstall() -> None:
+    """Cleanly uninstalls PlushLiveWallpaper.exe when triggered from Windows Settings -> Installed apps."""
+    local_app = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local")))
+    roaming_app = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming")))
+    install_dir = local_app / "Programs" / "PlushLiveWallpaper"
+    data_dir = local_app / "PlushLiveWallpaperData"
+    start_lnk = roaming_app / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Plush Live Wallpaper.lnk"
+    desk_lnk = _get_windows_desktop_dir() / "Plush Live Wallpaper.lnk"
+    my_pid = os.getpid()
+
+    # Stop any other running instances
+    subprocess.run(
+        [
+            "powershell", "-NoProfile", "-Command",
+            f"Get-Process -Name 'PlushLiveWallpaper' -ErrorAction SilentlyContinue | Where-Object {{ $_.Id -ne {my_pid} }} | Stop-Process -Force -ErrorAction SilentlyContinue; "
+            "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'python*' -and $_.CommandLine -like '*PlushLiveWallpaper*wallpaper_app.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
+        ],
+        capture_output=True,
+        creationflags=0x08000000,
+    )
+    time.sleep(0.4)
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+            winreg.DeleteValue(k, APP_NAME)
+    except Exception:
+        pass
+    try:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PlushLiveWallpaper")
+    except Exception:
+        pass
+    for lnk in (start_lnk, desk_lnk):
+        try:
+            if lnk.exists():
+                lnk.unlink()
+        except Exception:
+            pass
+
+    cmd = f'timeout /t 2 /nobreak >nul & rmdir /s /q "{install_dir}" & rmdir /s /q "{data_dir}"'
+    subprocess.Popen(["cmd", "/c", cmd], creationflags=0x08000000)
+    try:
+        user32.MessageBoxW(0, "Plush Live Wallpaper has been uninstalled.", "Plush Live Wallpaper", 0x40)
+    except Exception:
+        pass
+
+
+def _self_install_and_launch() -> bool:
+    """When run as a single .exe from a pendrive / Downloads / D:\\, automatically installs
+    to %LOCALAPPDATA%\\Programs\\PlushLiveWallpaper, creates Desktop & Start Menu shortcuts,
+    enables Windows auto-start on boot, registers in Installed Apps, and launches from the PC
+    so the pendrive can be unplugged immediately! Returns True if handoff succeeded."""
+    if not IS_FROZEN or "--portable" in sys.argv:
+        return False
+    cur_exe = Path(sys.executable).resolve()
+    local_app = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local")))
+    roaming_app = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming")))
+    install_dir = (local_app / "Programs" / "PlushLiveWallpaper").resolve()
+    target_exe = install_dir / "PlushLiveWallpaper.exe"
+
+    # Already running from the installed location -> launch normally!
+    try:
+        if cur_exe.samefile(target_exe):
+            return False
+    except Exception:
+        if str(cur_exe).lower() == str(target_exe).lower():
+            return False
+
+    try:
+        my_pid = os.getpid()
+        subprocess.run(
+            [
+                "powershell", "-NoProfile", "-Command",
+                f"Get-Process -Name 'PlushLiveWallpaper' -ErrorAction SilentlyContinue | Where-Object {{ $_.Id -ne {my_pid} }} | Stop-Process -Force -ErrorAction SilentlyContinue; "
+                "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'python*' -and $_.CommandLine -like '*PlushLiveWallpaper*wallpaper_app.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
+            ],
+            capture_output=True,
+            creationflags=0x08000000,
+        )
+        time.sleep(0.45)
+
+        install_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(cur_exe, target_exe)
+
+        icon_dst = install_dir / "plush_icon.ico"
+        if ICON_PATH.exists():
+            try:
+                shutil.copy2(ICON_PATH, icon_dst)
+            except Exception:
+                pass
+        icon_for_shortcut = icon_dst if icon_dst.exists() else target_exe
+
+        # Desktop & Start Menu shortcuts
+        start_lnk = roaming_app / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Plush Live Wallpaper.lnk"
+        desk_lnk = _get_windows_desktop_dir() / "Plush Live Wallpaper.lnk"
+        _create_windows_shortcut(start_lnk, target_exe, install_dir, icon_for_shortcut, "Interactive 3D Live Wallpapers for Windows 11")
+        if desk_lnk.parent.exists():
+            _create_windows_shortcut(desk_lnk, target_exe, install_dir, icon_for_shortcut, "Interactive 3D Live Wallpapers for Windows 11")
+
+        # Enable Start with Windows automatically (runs wallpaper after shutdown / restart)
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as rk:
+            winreg.SetValueEx(rk, APP_NAME, 0, winreg.REG_SZ, f'"{target_exe}" --minimized')
+
+        # Register in Windows Settings -> Apps -> Installed apps
+        size_kb = max(1, target_exe.stat().st_size // 1024)
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PlushLiveWallpaper") as uk:
+            winreg.SetValueEx(uk, "DisplayName", 0, winreg.REG_SZ, "Plush Live Wallpaper")
+            winreg.SetValueEx(uk, "DisplayVersion", 0, winreg.REG_SZ, "2.0.0")
+            winreg.SetValueEx(uk, "Publisher", 0, winreg.REG_SZ, "Plush Studio")
+            winreg.SetValueEx(uk, "InstallLocation", 0, winreg.REG_SZ, str(install_dir))
+            winreg.SetValueEx(uk, "DisplayIcon", 0, winreg.REG_SZ, f"{target_exe},0")
+            winreg.SetValueEx(uk, "UninstallString", 0, winreg.REG_SZ, f'"{target_exe}" --uninstall')
+            winreg.SetValueEx(uk, "NoModify", 0, winreg.REG_DWORD, 1)
+            winreg.SetValueEx(uk, "NoRepair", 0, winreg.REG_DWORD, 1)
+            winreg.SetValueEx(uk, "EstimatedSize", 0, winreg.REG_DWORD, size_kb)
+
+        # Launch installed copy immediately (pendrive can now be unplugged!)
+        subprocess.Popen([str(target_exe)], cwd=str(install_dir))
+        return True
+    except Exception:
+        # Fallback: run directly from current location if copy failed
+        return False
+
+
 def main() -> None:
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
     except Exception:
         pass
     enable_dpi_awareness()
+
+    if IS_FROZEN and "--uninstall" in sys.argv:
+        _run_self_uninstall()
+        return
+
+    if _self_install_and_launch():
+        return
+
     mutex = acquire_single_instance()
     if mutex is None:
         # Already running: bring existing Studio window forward if possible.

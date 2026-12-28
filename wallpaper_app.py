@@ -29,7 +29,11 @@ import webview
 # ── Paths & constants ──────────────────────────────────────────────────────
 
 IS_FROZEN = bool(getattr(sys, "frozen", False))
-APP_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
+APP_DIR = (
+    Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+    if IS_FROZEN
+    else Path(__file__).resolve().parent
+)
 DATA_DIR = (
     Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "PlushLiveWallpaperData"
     if IS_FROZEN
@@ -556,9 +560,10 @@ def _set_window_shell_properties(hwnd: int) -> None:
         Commit = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p)(vtbl[7])
 
         VT_LPWSTR = 31
+        icon_res = f"{sys.executable},0" if IS_FROZEN else f"{ICON_PATH},0"
         for key, text in (
             (PKEY_ID, APP_USER_MODEL_ID),
-            (PKEY_ICON, f"{ICON_PATH},0"),
+            (PKEY_ICON, icon_res),
             (PKEY_NAME, "Plush Live Wallpaper"),
         ):
             pv = PROPVARIANT()

@@ -592,6 +592,25 @@
                         <button type="button" class="tpl-apply">Apply</button>
                     </div>
                 </article>
+
+                <article class="tpl-card" data-template="cyber-samurai">
+                    <div class="tpl-thumb">
+                        <img src="assets/previews/cyber-samurai.png" alt="Cyber Samurai preview" loading="eager" />
+                        <span class="tpl-badge">Cyber FX</span>
+                    </div>
+                    <div class="tpl-info">
+                        <div class="tpl-meta">
+                            <span class="tpl-name">Cyber Samurai</span>
+                            <span class="tpl-desc">Live code typing animation, katakana &amp; glitch character effects, visor flare &amp; Dark/Bright studio lighting.</span>
+                            <div class="tpl-tags">
+                                <span class="tpl-tag">Code Typing</span>
+                                <span class="tpl-tag">Char FX</span>
+                                <span class="tpl-tag">Dark/Bright</span>
+                            </div>
+                        </div>
+                        <button type="button" class="tpl-apply">Apply</button>
+                    </div>
+                </article>
             </div>
         </section>
 
@@ -877,6 +896,39 @@
                     <div class="slider-row"><div class="slider-head"><label>Lanyard Gravity</label><output id="out-pd-grav">50</output></div><input id="pd-grav" type="range" min="15" max="100" step="5" value="50" /></div>
                 </section>
             </div>
+
+            <!-- 2H: CYBER SAMURAI SETTINGS -->
+            <div id="settings-cyber-samurai" class="tpl-settings" hidden>
+                <section class="card">
+                    <div class="card-header-row">
+                        <span class="card-title">Background Light (Dark / Bright)</span>
+                        <button type="button" class="link-btn" data-reset-tpl="cyber-samurai">Reset</button>
+                    </div>
+                    <div class="segmented segmented-3">
+                        <button type="button" class="seg-btn active" data-cs-bg="pulse">Pulse</button>
+                        <button type="button" class="seg-btn" data-cs-bg="dark">Dark</button>
+                        <button type="button" class="seg-btn" data-cs-bg="bright">Bright</button>
+                    </div>
+                    <div class="color-row">
+                        <label class="color-field"><span>Neon Glow</span><input id="cs-accent" type="color" value="#18F28C" /></label>
+                    </div>
+                    <div class="slider-row"><div class="slider-head"><label>BG Brightness</label><output id="out-cs-bright">100%</output></div><input id="cs-bright" type="range" min="55" max="180" step="5" value="100" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Horizon Glow</label><output id="out-cs-glow">110%</output></div><input id="cs-glow" type="range" min="0" max="200" step="5" value="110" /></div>
+                </section>
+
+                <section class="card" style="margin-top: 11px;">
+                    <div class="card-title">Code Typing &amp; Character FX</div>
+                    <input id="cs-dev" class="text-field" type="text" placeholder="developer_mohan" value="developer_mohan" />
+                    <div class="toggle-row">
+                        <div class="toggle-text"><span>Loop Code Typing</span><small>Continuously re-type lines automatically</small></div>
+                        <label class="switch"><input id="cs-loop" type="checkbox" checked /><span class="switch-track"></span></label>
+                    </div>
+                    <div class="slider-row"><div class="slider-head"><label>Typing Speed</label><output id="out-cs-tspeed">6</output></div><input id="cs-tspeed" type="range" min="1" max="10" step="1" value="6" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Char Glitch &amp; Visor FX</label><output id="out-cs-fx">7</output></div><input id="cs-fx" type="range" min="0" max="10" step="1" value="7" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>3D Parallax</label><output id="out-cs-par">6</output></div><input id="cs-par" type="range" min="0" max="10" step="1" value="6" /></div>
+                    <div class="slider-row"><div class="slider-head"><label>Cyber Embers</label><output id="out-cs-part">7</output></div><input id="cs-part" type="range" min="0" max="10" step="1" value="7" /></div>
+                </section>
+            </div>
         </section>
 
         <!-- ==================== TAB 3: WINDOWS 11 SYSTEM ==================== -->
@@ -979,6 +1031,7 @@
                     else if (id === "angler-pond") badge.textContent = "Koi Sim";
                     else if (id === "terra-dusk") badge.textContent = "Orbital 3D";
                     else if (id === "portfolio-desk") badge.textContent = "Interactive";
+                    else if (id === "cyber-samurai") badge.textContent = "Cyber FX";
                 }
                 if (btn) btn.textContent = isAct ? "Customize" : "Apply";
             });
@@ -1173,6 +1226,28 @@
                 else cap.hidden = true;
             }
 
+            // 8. Cyber Samurai settings
+            const cs = state.cyberSamurai;
+            if (cs) {
+                setActive("[data-cs-bg]", "data-cs-bg", cs.bgMode || "pulse");
+                document.getElementById("cs-accent").value = cs.accentColor || "#18F28C";
+                document.getElementById("cs-bright").value = cs.brightness;
+                document.getElementById("out-cs-bright").textContent = cs.brightness + "%";
+                document.getElementById("cs-glow").value = cs.glow;
+                document.getElementById("out-cs-glow").textContent = cs.glow + "%";
+                const devEl = document.getElementById("cs-dev");
+                if (document.activeElement !== devEl) devEl.value = cs.devName || "developer_mohan";
+                document.getElementById("cs-loop").checked = Boolean(cs.loopTyping);
+                document.getElementById("cs-tspeed").value = cs.typingSpeed;
+                document.getElementById("out-cs-tspeed").textContent = cs.typingSpeed;
+                document.getElementById("cs-fx").value = cs.charEffect;
+                document.getElementById("out-cs-fx").textContent = cs.charEffect;
+                document.getElementById("cs-par").value = cs.parallax;
+                document.getElementById("out-cs-par").textContent = cs.parallax;
+                document.getElementById("cs-part").value = cs.particles;
+                document.getElementById("out-cs-part").textContent = cs.particles;
+            }
+
             // System toggles
             document.getElementById("chk-cursor").checked = Boolean(state.cursorTracking);
             document.getElementById("chk-autopause").checked = Boolean(state.autoPause);
@@ -1348,6 +1423,18 @@
             document.getElementById("pd-autoflip").addEventListener("change", (e) => patchTpl("portfolio-desk", { autoFlip: e.target.checked }));
             bindSlider("pd-bspeed", "out-pd-bspeed", String, "portfolio-desk", (v) => ({ bookSpeed: v }));
             bindSlider("pd-grav", "out-pd-grav", String, "portfolio-desk", (v) => ({ lanyardGravity: v }));
+
+            // Cyber Samurai controls
+            document.querySelectorAll("[data-cs-bg]").forEach((b) => b.addEventListener("click", () => patchTpl("cyber-samurai", { bgMode: b.getAttribute("data-cs-bg") })));
+            document.getElementById("cs-accent").addEventListener("input", (e) => patchTpl("cyber-samurai", { accentColor: e.target.value }));
+            bindSlider("cs-bright", "out-cs-bright", (v) => v + "%", "cyber-samurai", (v) => ({ brightness: v }));
+            bindSlider("cs-glow", "out-cs-glow", (v) => v + "%", "cyber-samurai", (v) => ({ glow: v }));
+            document.getElementById("cs-dev").addEventListener("input", (e) => patchTpl("cyber-samurai", { devName: e.target.value }));
+            document.getElementById("cs-loop").addEventListener("change", (e) => patchTpl("cyber-samurai", { loopTyping: e.target.checked }));
+            bindSlider("cs-tspeed", "out-cs-tspeed", String, "cyber-samurai", (v) => ({ typingSpeed: v }));
+            bindSlider("cs-fx", "out-cs-fx", String, "cyber-samurai", (v) => ({ charEffect: v }));
+            bindSlider("cs-par", "out-cs-par", String, "cyber-samurai", (v) => ({ parallax: v }));
+            bindSlider("cs-part", "out-cs-part", String, "cyber-samurai", (v) => ({ particles: v }));
 
             // System controls
             document.getElementById("btn-pause").addEventListener("click", () => { if (api()) api().toggle_pause().then(applyStateToUI); });

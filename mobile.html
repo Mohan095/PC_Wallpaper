@@ -497,6 +497,13 @@
                         </div>
                         <div class="tpl-label">Portfolio Desk</div>
                     </article>
+                    <article class="tpl-card" data-id="cyber-samurai" data-name="Cyber Samurai" data-url="templates/cyber-samurai.html?wallpaper=1">
+                        <div class="tpl-thumb">
+                            <img src="assets/previews/cyber-samurai.png" alt="Cyber Samurai" />
+                            <span class="tpl-tag">Cyber FX</span>
+                        </div>
+                        <div class="tpl-label">Cyber Samurai</div>
+                    </article>
                 </div>
             </div>
 
@@ -646,6 +653,30 @@
                         <label class="color-item"><span>Skill Bar</span><input id="m-pd-acc" type="color" value="#67D8FF" /></label>
                     </div>
                 </div>
+
+                <!-- Cyber Samurai -->
+                <div class="ctrl-group" id="ctrl-cyber-samurai" hidden>
+                    <div class="seg-row">
+                        <button type="button" class="seg-btn active" data-m-cs-bg="pulse">Pulse</button>
+                        <button type="button" class="seg-btn" data-m-cs-bg="dark">Dark</button>
+                        <button type="button" class="seg-btn" data-m-cs-bg="bright">Bright</button>
+                    </div>
+                    <div class="color-grid">
+                        <label class="color-item"><span>Neon Glow</span><input id="m-cs-acc" type="color" value="#18F28C" /></label>
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>BG Brightness</span><output id="o-cs-brt">100%</output></div>
+                        <input id="m-cs-brt" type="range" min="55" max="180" step="5" value="100" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Typing Speed</span><output id="o-cs-spd">6</output></div>
+                        <input id="m-cs-spd" type="range" min="1" max="10" step="1" value="6" />
+                    </div>
+                    <div class="slider-row">
+                        <div class="slider-head"><span>Char Effect</span><output id="o-cs-fx">7</output></div>
+                        <input id="m-cs-fx" type="range" min="0" max="10" step="1" value="7" />
+                    </div>
+                </div>
             </div>
 
             <!-- TAB 3: SET WALLPAPER -->
@@ -741,7 +772,7 @@
                     if (act) tag.textContent = "Active";
                     else {
                         const cid = c.getAttribute("data-id");
-                        tag.textContent = cid === "plush" ? "WebGL 2" : cid === "sunset-meadow" ? "Voxel 3D" : cid === "rain-puddle" ? "Shader" : cid === "meadow-sundown" ? "Living 3D" : cid === "angler-pond" ? "Koi Sim" : cid === "terra-dusk" ? "Orbital 3D" : "Interactive";
+                        tag.textContent = cid === "plush" ? "WebGL 2" : cid === "sunset-meadow" ? "Voxel 3D" : cid === "rain-puddle" ? "Shader" : cid === "meadow-sundown" ? "Living 3D" : cid === "angler-pond" ? "Koi Sim" : cid === "terra-dusk" ? "Orbital 3D" : cid === "portfolio-desk" ? "Interactive" : "Cyber FX";
                     }
                 }
             });
@@ -919,6 +950,27 @@
         });
         document.getElementById("m-pd-strap").addEventListener("input", (e) => pushConfig({ strapColor: e.target.value }));
         document.getElementById("m-pd-acc").addEventListener("input", (e) => pushConfig({ accentColor: e.target.value }));
+
+        // Cyber Samurai bindings
+        document.querySelectorAll("[data-m-cs-bg]").forEach((b) => {
+            b.addEventListener("click", () => {
+                document.querySelectorAll("[data-m-cs-bg]").forEach((x) => x.classList.toggle("active", x === b));
+                pushConfig({ bgMode: b.getAttribute("data-m-cs-bg") });
+            });
+        });
+        document.getElementById("m-cs-acc").addEventListener("input", (e) => pushConfig({ accentColor: e.target.value }));
+        document.getElementById("m-cs-brt").addEventListener("input", (e) => {
+            document.getElementById("o-cs-brt").textContent = e.target.value + "%";
+            pushConfig({ brightness: Number(e.target.value) });
+        });
+        document.getElementById("m-cs-spd").addEventListener("input", (e) => {
+            document.getElementById("o-cs-spd").textContent = e.target.value;
+            pushConfig({ typingSpeed: Number(e.target.value) });
+        });
+        document.getElementById("m-cs-fx").addEventListener("input", (e) => {
+            document.getElementById("o-cs-fx").textContent = e.target.value;
+            pushConfig({ charEffect: Number(e.target.value) });
+        });
 
         // Set Phone Wallpaper (native Android PixelCopy bridge)
         document.querySelectorAll("[data-set-wp]").forEach((b) => {

@@ -57,6 +57,7 @@ TEMPLATE_URLS = {
     "angler-pond": "/templates/angler-pond.html?wallpaper=1",
     "terra-dusk": "/templates/terra-dusk.html?wallpaper=1",
     "portfolio-desk": "/templates/portfolio-desk.html?wallpaper=1",
+    "cyber-samurai": "/templates/cyber-samurai.html?wallpaper=1",
 }
 
 TEMPLATE_STATE_KEYS = {
@@ -67,6 +68,7 @@ TEMPLATE_STATE_KEYS = {
     "angler-pond": "anglerPond",
     "terra-dusk": "terraDusk",
     "portfolio-desk": "portfolioDesk",
+    "cyber-samurai": "cyberSamurai",
 }
 
 DEFAULT_STATE = {
@@ -179,6 +181,18 @@ DEFAULT_STATE = {
         "lanyardGravity": 50,
         "lanyardDamping": 50,
         "lanyardSpeed": 50,
+    },
+    "cyberSamurai": {
+        "bgMode": "pulse",
+        "brightness": 100,
+        "glow": 110,
+        "accentColor": "#18F28C",
+        "devName": "developer_mohan",
+        "typingSpeed": 6,
+        "loopTyping": True,
+        "charEffect": 7,
+        "parallax": 6,
+        "particles": 7,
     },
 }
 
@@ -931,6 +945,7 @@ class PlushWallpaperController:
             "anglerPond": self.state["anglerPond"],
             "terraDusk": self.state["terraDusk"],
             "portfolioDesk": self.state["portfolioDesk"],
+            "cyberSamurai": self.state["cyberSamurai"],
         }
 
     def eval_wallpaper(self, script: str) -> None:
@@ -1227,6 +1242,7 @@ class PlushWallpaperController:
             pystray.MenuItem("Angler Pond", make_switch("angler-pond"), checked=make_checked("angler-pond")),
             pystray.MenuItem("Terra Dusk", make_switch("terra-dusk"), checked=make_checked("terra-dusk")),
             pystray.MenuItem("Portfolio Desk", make_switch("portfolio-desk"), checked=make_checked("portfolio-desk")),
+            pystray.MenuItem("Cyber Samurai", make_switch("cyber-samurai"), checked=make_checked("cyber-samurai")),
         )
         style_menu = pystray.Menu(
             pystray.MenuItem(
